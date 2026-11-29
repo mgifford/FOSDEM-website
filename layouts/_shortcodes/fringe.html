@@ -1,0 +1,49 @@
+{{- /* data/pretalx/fringe.json, plus content/fringe/example.md in -D builds, sorted by start date then name */ -}}
+{{- $entries := site.Data.pretalx.fringe | default slice -}}
+{{- with site.GetPage "/fringe/example" -}}
+{{- if not .Draft -}}
+{{- errorf "fringe: %s must stay draft: true, its entries are samples" .File.Path -}}
+{{- end -}}
+{{- $entries = $entries | append .Params.fringe -}}
+{{- end -}}
+{{- $rows := slice -}}
+{{- range $entries -}}
+{{- $url := .url -}}
+{{- if and $url (not (hasPrefix $url "http")) -}}
+{{- warnf "fringe: %q url is not a link, dropping it: %q" .name $url -}}
+{{- $url = "" -}}
+{{- end -}}
+{{- $rows = $rows | append (merge . (dict "url" $url "key" (printf "%s %s" .starts (lower .name)))) -}}
+{{- end -}}
+{{- if $rows }}
+<div class="table-scroll">
+<table class="fringe">
+<thead>
+<tr>
+<th>Event</th>
+<th>Location</th>
+<th>Starts</th>
+<th>Ends</th>
+<th>Cost</th>
+<th>Registration</th>
+<th>Contact</th>
+</tr>
+</thead>
+<tbody>
+{{- range sort $rows "key" }}
+<tr>
+<td>{{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</td>
+<td>{{ .location }}</td>
+<td><time datetime="{{ .starts }}">{{ .starts }}</time></td>
+<td><time datetime="{{ .ends }}">{{ .ends }}</time></td>
+<td>{{ .cost }}</td>
+<td>{{ .registration }}</td>
+<td>{{ with .contact }}<a href="mailto:{{ . }}">{{ . }}</a>{{ end }}</td>
+</tr>
+{{- end }}
+</tbody>
+</table>
+</div>
+{{- else }}
+<p>No fringe events have been listed yet.</p>
+{{- end }}
