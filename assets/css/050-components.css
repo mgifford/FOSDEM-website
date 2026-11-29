@@ -319,3 +319,11 @@
 .leaflet-tooltip.map-label::before {
     display: none;
 }
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.fringe time {
+    white-space: nowrap;
+}
