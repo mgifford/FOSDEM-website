@@ -1,6 +1,9 @@
 {{- /* data/pretalx/fringe.json, plus content/fringe/example.md in -D builds, sorted by start date then name */ -}}
 {{- $entries := site.Data.pretalx.fringe | default slice -}}
 {{- with site.GetPage "/fringe/example" -}}
+{{- if not .Draft -}}
+{{- errorf "fringe: %s must stay draft: true, its entries are samples" .File.Path -}}
+{{- end -}}
 {{- $entries = $entries | append .Params.fringe -}}
 {{- end -}}
 {{- $rows := slice -}}

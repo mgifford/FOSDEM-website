@@ -1,7 +1,6 @@
 ---
 title: "Fringe"
 layout: article
-draft: true
 ---
 
 The FOSDEM Fringe consists of independent events involving free and open source software taking place in the days around the FOSDEM weekend.
