@@ -52,7 +52,7 @@ hugo_version="$(hugo version | cut -d' ' -f1-2)"
 if [ -n "${GITHUB_REPOSITORY:-}" ]; then repo_url="https://github.com/$GITHUB_REPOSITORY"
 else repo_url="$(git -C "$repo" remote get-url origin 2>/dev/null | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$##' || true)"; fi
 
-resolve() { git -C "$repo" rev-parse --verify -q "$1^{commit}" || git -C "$repo" rev-parse --verify -q "origin/$1^{commit}" || true; }
+resolve() { git -C "$repo" rev-parse --verify -q "$1^{commit}" || git -C "$repo" rev-parse --verify -q "origin/$1^{commit}" || git -C "$repo" rev-parse --verify -q "github/$1^{commit}" || true; }
 
 build_site() { # srcdir base outdir
   mkdir -p "$1/data"; rm -rf "$1/data/pretalx"; cp -r "$work/pretalx" "$1/data/pretalx"
