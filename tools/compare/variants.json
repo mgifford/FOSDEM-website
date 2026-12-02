@@ -56,26 +56,28 @@
     "aliases": [
       "pr04-skipto"
     ],
-    "ref": "2027/04-skipto",
-    "label": "SkipTo skip-link menu",
-    "description": "Vendored paypal/skipto 4.1.7. The first Tab stop on every page is a menu of the page's landmarks and headings.",
+    "ref": "demo/native-skip-link",
+    "label": "Skip to main content",
+    "description": "A native HTML skip link that becomes visible on keyboard focus and moves focus directly to the main content. Supports light and dark themes without JavaScript.",
     "problem": "The site has no skip link, so keyboard and screen reader users must tab through the whole header navigation on every page to reach the content.",
     "steps": [
-      "Open the FAQ page. Click on empty page space inside the Before frame, then press Tab once. Focus lands on the \"FOSDEM'27\" logo link; there is no way to jump past the navigation.",
-      "Click on empty space in the After frame, then press Tab once. A \"Skip To Content\" button appears at the top.",
-      "Press Enter to open the menu. It lists landmarks (main, navigation, contentinfo) and the page headings.",
-      "Choose \"main\" with the arrow keys and Enter. Focus moves to the main content. Press Escape to close the menu without choosing.",
-      "The keyboard is not mirrored between frames, so test each one yourself, or use Open in a new window."
+      "Open the homepage or FAQ page in both frames.",
+      "Press Tab in the Before frame. Focus enters the header navigation without a skip link.",
+      "Press Tab in the After frame. A Skip to main content link becomes visible.",
+      "Press Enter to move focus directly to main.",
+      "Press Tab again to bypass the header navigation.",
+      "Repeat in light and dark themes.",
+      "Open the standalone After page and repeat with JavaScript disabled."
     ],
-    "expectedBefore": "The first Tab stop is the logo link. No skip mechanism exists.",
-    "expectedAfter": "The first Tab stop is a \"Skip To Content\" button; Enter opens a menu of at least 3 destinations; Escape closes it.",
+    "expectedBefore": "No skip link is available before the header.",
+    "expectedAfter": "The first Tab stop is a visible native skip link. Enter moves focus directly to main.",
     "checks": [
       "skipto"
     ],
     "depends": [],
     "forgePr": 30,
     "pr": "https://git.fosdem.org/FOSDEM/website/pulls/30",
-    "githubPr": "https://github.com/mgifford/FOSDEM-website/pull/12"
+    "githubPr": "https://github.com/mgifford/FOSDEM-website/pull/17"
   },
   {
     "slug": "link-states",
@@ -151,17 +153,17 @@
     "slug": "all",
     "ref": "-",
     "merge": [
-      "2027/01-contrast-and-link-fixes",
+      "demo/contrast-links",
       "2027/03-focus-visible",
-      "2027/04-skipto",
+      "demo/native-skip-link",
       "2027/09-link-states"
     ],
     "label": "Everything together",
     "description": "Upstream with all of the changes above merged. A merge conflict here fails the build, so it also shows whether the changes still fit together.",
     "problem": "The changes are separate branches. This checks they work when applied together, not only one at a time.",
     "steps": [
-      "Open the Home page and work through the steps of each change above in the After frame.",
-      "Press Tab: the first stop should be the Skip To Content button, and it and every later stop should show the focus ring."
+      "Open the Home page and work through the steps of each change in the After frame.",
+      "Press Tab. The first stop should be the Skip to main content link. Press Enter to bypass the header navigation."
     ],
     "expectedBefore": "Every problem described above is present.",
     "expectedAfter": "All four automated checks pass on the merged result.",

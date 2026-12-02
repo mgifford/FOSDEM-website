@@ -60,8 +60,6 @@ export const checks = {
   },
 
   // Real Tab key presses: every focus indicator must be at least 2px wide and 3:1 against the page.
-  // SkipTo draws its own focus styling (outline: 0 plus a background change), so its widget is
-  // skipped here and covered by the "skipto" check. It is reported in the details, not hidden.
   'focus-visible': {
     title: "Keyboard focus indicator on the site's own controls is at least 2px wide and 3:1",
     async run(browser, base) {
@@ -75,9 +73,8 @@ export const checks = {
             await page.keyboard.press('Tab');
             const f = await page.evaluate(() => {
               const e = document.activeElement, s = getComputedStyle(e);
-              return { skipto: !!e.closest('.skip-to'), name: (e.textContent || e.tagName).trim().slice(0, 24), style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor };
+              return { name: (e.textContent || e.tagName).trim().slice(0, 24), style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor };
             });
-            if (f.skipto) continue;
             counted++;
             const c = ratio(f.color, bg);
             if (f.style === 'none' || f.width < 2 || c < 3) {
@@ -88,34 +85,110 @@ export const checks = {
           await close();
         }
       }
-      return done(failures, "8 Tab stops on 2 pages in light and dark all have a 2px+, 3:1 indicator (SkipTo's own widget excluded)");
+      return done(failures, "8 Tab stops on 2 pages in light and dark all have a 2px+, 3:1 indicator");
     },
   },
 
-  // The first Tab stop is a SkipTo button; Enter opens a menu of landmarks and headings; Escape closes it.
+  // Native HTML skip link targeting the main landmark.
   skipto: {
-    title: 'First Tab stop is a skip-link menu that lists landmarks and headings',
+    title: 'Native skip link moves keyboard focus to main',
     async run(browser, base) {
       const failures = [];
-      const { page, close } = await open(browser, base + 'faq/', 'light');
-      await page.keyboard.press('Tab');
-      const first = await page.evaluate(() => {
-        const e = document.activeElement;
-        return { tag: e.tagName, name: (e.textContent || '').trim() };
-      });
-      if (first.tag !== 'BUTTON' || !/skip to/i.test(first.name)) {
-        failures.push(`first Tab stop is ${first.tag} "${first.name.slice(0, 30)}", not a "Skip to" button`);
-      } else {
-        await page.keyboard.press('Enter');
-        const menu = page.locator('[role="menu"]');
-        const items = await menu.locator('[role="menuitem"]').count().catch(() => 0);
-        if (!(await menu.isVisible().catch(() => false))) failures.push('Enter did not open a menu');
-        else if (items < 3) failures.push(`menu has only ${items} items`);
-        await page.keyboard.press('Escape');
-        if (await menu.isVisible().catch(() => false)) failures.push('Escape did not close the menu');
+
+      for (const scheme of SCHEMES) {
+        for (const path of ['', 'faq/']) {
+          const { page, close } = await open(
+            browser, base + path, scheme
+          );
+          const label = `${scheme} /${path}`;
+
+          try {
+            await page.keyboard.press('Tab');
+
+            const first = await page.evaluate(() => {
+              const e = document.activeElement;
+              const s = getComputedStyle(e);
+              const r = e.getBoundingClientRect();
+
+              return {
+                tag: e.tagName,
+                name: e.textContent.trim(),
+                href: e.getAttribute('href'),
+                color: s.color,
+                background: s.backgroundColor,
+                outline: s.outlineStyle,
+                outlineWidth: parseFloat(s.outlineWidth),
+                outlineColor: s.outlineColor,
+                visible:
+                  r.width > 0 &&
+                  r.height > 0 &&
+                  r.bottom > 0 &&
+                  r.right > 0 &&
+                  r.top < innerHeight &&
+                  r.left < innerWidth &&
+                  s.visibility === 'visible' &&
+                  s.clipPath === 'none',
+              };
+            });
+
+            if (
+              first.tag !== 'A' ||
+              first.href !== '#main-content' ||
+              !/skip to main content/i.test(first.name)
+            ) {
+              failures.push(
+                `${label}: first Tab stop is not the skip link`
+              );
+              continue;
+            }
+
+            if (!first.visible) {
+              failures.push(`${label}: skip link is hidden`);
+            }
+
+            if (ratio(first.color, first.background) < 4.5) {
+              failures.push(`${label}: insufficient contrast`);
+            }
+
+            const bg = await pageBackground(page);
+
+            if (
+              first.outline === 'none' ||
+              first.outlineWidth < 2 ||
+              ratio(first.outlineColor, bg) < 3
+            ) {
+              failures.push(`${label}: insufficient focus outline`);
+            }
+
+            await page.keyboard.press('Enter');
+
+            const focusedMain = await page.evaluate(() =>
+              document.activeElement.matches('main#main-content')
+            );
+
+            if (!focusedMain) {
+              failures.push(`${label}: main did not receive focus`);
+            }
+
+            await page.keyboard.press('Tab');
+
+            const returnedToHeader = await page.evaluate(() =>
+              !!document.activeElement.closest('header')
+            );
+
+            if (returnedToHeader) {
+              failures.push(`${label}: focus returned to header`);
+            }
+          } finally {
+            await close();
+          }
+        }
       }
-      await close();
-      return done(failures, 'Tab reaches the skip-link button, Enter opens its menu, Escape closes it');
+
+      return done(
+        failures,
+        'Native skip link works in light and dark themes'
+      );
     },
   },
 

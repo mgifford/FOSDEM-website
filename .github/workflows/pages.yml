@@ -28,7 +28,7 @@ jobs:
           go-version: stable   # only for pull requests written against the old layout (see build.sh)
       - uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: latest
+          hugo-version: "0.167.0"
           extended: true
       - name: Build every comparison (any variant that cannot be built fails this step)
         run: PUBLIC_BASE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/compare" tools/compare/build.sh

@@ -37,13 +37,14 @@
     },
     {
       "forge": 30,
-      "github": 12,
+      "github": 17,
       "githubPrs": [
+        17,
         12
       ],
-      "githubBranch": "2027/04-skipto",
+      "githubBranch": "demo/native-skip-link",
       "currentBranch": "submit/04-skipto",
-      "summary": "SkipTo skip-link menu"
+      "summary": "Native HTML skip link to main content"
     },
     {
       "forge": 31,
