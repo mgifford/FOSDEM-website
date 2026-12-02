@@ -327,24 +327,3 @@
 .fringe time {
     white-space: nowrap;
 }
-
-.skip-link {
-    position: absolute;
-    inset-block-start: .5rem;
-    inset-inline-start: .5rem;
-    z-index: 1000;
-    padding: .75em 1em;
-    color: var(--c-text);
-    background-color: var(--c-bg);
-    border: 2px solid currentColor;
-    text-decoration: underline;
-}
-
-.skip-link:not(:focus) {
-    clip-path: inset(50%);
-}
-
-.skip-link:focus {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-}
