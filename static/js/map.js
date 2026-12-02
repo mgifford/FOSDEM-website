@@ -11,7 +11,7 @@ L.polygon(
         [50.81212887366959, 4.381101589630475],
         [50.81239802300831, 4.38089843887613]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'AW',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -24,7 +24,7 @@ L.polygon(
         [50.8132234031865, 4.380797957838837],
         [50.8127872501602, 4.379373718140869]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'H',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -47,7 +47,7 @@ L.polygon(
         [50.81345844014308, 4.379224097366091],
         [50.813460052214225, 4.379221546003919]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'J',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -64,7 +64,7 @@ L.polygon(
         [50.812752208202824, 4.382934349572849],
         [50.813104647204796, 4.382662768799207]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'U',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -77,7 +77,7 @@ L.polygon(
         [50.81503153650917, 4.38183366864817],
         [50.81490836335132, 4.381423405662332]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'K',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -98,7 +98,7 @@ L.polygon(
         [50.813737694313204, 4.383153707185528],
         [50.81381715249424, 4.383094912067861]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'F',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -111,7 +111,7 @@ L.polygon(
         [50.8116152, 4.3820547],
         [50.8114690, 4.3815801]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'AY',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -126,7 +126,7 @@ L.polygon(
         [50.8113884, 4.3823889],
         [50.8112828, 4.3820459]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'AZ',
     { permanent: true, direction: 'center', className: 'map-label' }
@@ -151,7 +151,7 @@ L.polygon(
         [50.8141823, 4.3820755],
         [50.8142822, 4.3819868]
     ],
-    { color: '#ac1d94', weight: 2, fillOpacity: 0.1 }
+    { color: '#a3238e', weight: 2, fillOpacity: 0.1 }
 ).bindTooltip(
     'B',
     { permanent: true, direction: 'center', className: 'map-label' }
