@@ -99,3 +99,15 @@ opens a pull request (or an issue if the merge conflicts).
 - Each side can be opened without the frame with the "Open in a new window" links, which follow the
   page you are on. The dark-OS simulation applies only inside the frames.
 - No forced-colours, reduced-motion or contrast-preference scenarios yet (see `TODO.md`).
+
+## Hugo version compatibility
+
+The comparison workflow pins Hugo to 0.167.0 (extended).
+Use the same version for local builds.
+
+Hugo 0.171.0 removes support for deprecated features
+used by historical FOSDEM snapshots, including
+cascade._target and .Site.Data.
+
+Do not upgrade Hugo without verifying that every
+historical baseline and comparison still builds.
