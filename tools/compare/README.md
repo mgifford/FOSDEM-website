@@ -64,7 +64,7 @@ ONLY=skipto node tools/compare/test.mjs
 ```
 
 These are narrow mechanical checks (axe `color-contrast` and `link-in-text-block`, real Tab key presses and
-computed focus outlines, hover styles, SkipTo menu behaviour). They are not a WCAG conformance test.
+computed focus outlines, hover styles, native skip-link behaviour). They are not a WCAG conformance test.
 Browsers hide `:visited` from scripts, so the visited-colour check reads the declared colour instead of
 the rendered one.
 

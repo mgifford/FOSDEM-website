@@ -60,8 +60,6 @@ export const checks = {
   },
 
   // Real Tab key presses: every focus indicator must be at least 2px wide and 3:1 against the page.
-  // SkipTo draws its own focus styling (outline: 0 plus a background change), so its widget is
-  // skipped here and covered by the "skipto" check. It is reported in the details, not hidden.
   'focus-visible': {
     title: "Keyboard focus indicator on the site's own controls is at least 2px wide and 3:1",
     async run(browser, base) {
@@ -75,9 +73,8 @@ export const checks = {
             await page.keyboard.press('Tab');
             const f = await page.evaluate(() => {
               const e = document.activeElement, s = getComputedStyle(e);
-              return { skipto: !!e.closest('.skip-to'), name: (e.textContent || e.tagName).trim().slice(0, 24), style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor };
+              return { name: (e.textContent || e.tagName).trim().slice(0, 24), style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor };
             });
-            if (f.skipto) continue;
             counted++;
             const c = ratio(f.color, bg);
             if (f.style === 'none' || f.width < 2 || c < 3) {
@@ -88,7 +85,7 @@ export const checks = {
           await close();
         }
       }
-      return done(failures, "8 Tab stops on 2 pages in light and dark all have a 2px+, 3:1 indicator (SkipTo's own widget excluded)");
+      return done(failures, "8 Tab stops on 2 pages in light and dark all have a 2px+, 3:1 indicator");
     },
   },
 

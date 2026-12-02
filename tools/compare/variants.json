@@ -153,7 +153,7 @@
     "slug": "all",
     "ref": "-",
     "merge": [
-      "2027/01-contrast-and-link-fixes",
+      "demo/contrast-links",
       "2027/03-focus-visible",
       "demo/native-skip-link",
       "2027/09-link-states"
