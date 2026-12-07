@@ -1,0 +1,15 @@
+{
+  "contacts": [
+    {
+      "email_address": "shin@fosdem.org",
+      "matrix_id": "@shin.ice:fosdem.org",
+      "matrix_id": "@shin.ice:debian-adept.de",
+      "role": "m.role.admin"
+    },
+    {
+      "email_address": "server@fosdem.org",
+      "role": "m.role.security"
+    }
+  ],
+  "support_page": "https://fosdem.org/contact/"
+}
