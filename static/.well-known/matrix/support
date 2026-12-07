@@ -7,7 +7,7 @@
       "role": "m.role.admin"
     },
     {
-      "email_address": "server@fosdem.org",
+      "email_address": "matrix-moderation@fosdem.org",
       "role": "m.role.security"
     }
   ],
