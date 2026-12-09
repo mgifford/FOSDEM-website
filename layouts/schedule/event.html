@@ -1,0 +1,62 @@
+{{ define "main" }}
+
+{{- $date := (time.AsTime .Params.isodate).Format "Monday 2 January" -}}
+
+<div class="article">
+    <h1>{{ partial "title.html" . }}</h1>
+
+    <dl class="event-meta">
+        <dt>When</dt>
+        <dd>{{ $date }}, {{ partial "time-range.html" .Params }}</dd>
+        <dt>Room</dt>
+        <dd>{{ partial "room-link.html" .Params }}, {{ partial "building-link.html" .Params.building }}</dd>
+        <dt>Track</dt>
+        <dd>{{ partial "track-link.html" (dict "track" .Params.track "name" .Params.trackname) }}</dd>
+        {{- with .Params.persons }}
+        <dt>{{ cond (gt (len .) 1) "Speakers" "Speaker" }}</dt>
+        <dd>{{ partial "speaker-links.html" . }}</dd>
+        {{- end }}
+    </dl>
+
+    {{ partial "schedule-calendar-link.html" (dict
+        "page" .
+        "label" "Add this talk to your calendar"
+        "meta" (printf "%s, %s to %s, %s" $date .Params.start .Params.end .Params.room)
+    ) }}
+
+    {{ partial "remote-image.html" (dict "url" .Params.logo "size" "400x400" "alt" "" "class" "event-logo") }}
+
+    {{ .Content }}
+
+    {{- with .Params.persons }}
+    <h2>{{ cond (gt (len .) 1) "Speakers" "Speaker" }}</h2>
+    <ul class="speaker-cards">
+        {{- range . }}
+        {{- $page := site.GetPage (printf "/schedule/speaker/%s" .code) }}
+        <li>
+            {{ partial "remote-image.html" (dict "url" .avatar "size" "160x160" "fill" true "alt" "" "class" "speaker-avatar") }}
+            {{ with $page }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ else }}{{ .name }}{{ end }}
+        </li>
+        {{- end }}
+    </ul>
+    {{- end }}
+
+    {{- $links := .Params.links | append .Params.attachments }}
+    {{- with $links }}
+    <h2>Links</h2>
+    <ul>
+        {{- range . }}
+        <li><a href="{{ .url }}">{{ .title | default .url }}</a></li>
+        {{- end }}
+    </ul>
+    {{- end }}
+
+    {{- with .Params.feedback }}
+    <div class="feedback">
+        <p>Attended this talk? Let {{ cond (gt (len ($.Params.persons | default slice)) 1) "the speakers" "the speaker" }} know how it went.</p>
+        <a class="button" href="{{ . }}">Give feedback</a>
+    </div>
+    {{- end }}
+</div>
+
+{{ end }}

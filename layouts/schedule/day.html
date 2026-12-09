@@ -1,0 +1,56 @@
+{{ define "main" }}
+
+{{- /* One row per room and track, ordered by room then start. Wide screens get a Gantt chart instead */ -}}
+{{- $talks := .Params.talks -}}
+{{- $rows := slice -}}
+{{- $rooms := slice -}}
+{{- range partial "schedule-blocks.html" $talks -}}
+{{- $rows = $rows | append (merge . (dict "key" (printf "%s %s" (lower .room) .start))) -}}
+{{- if not (in $rooms .roomslug) }}{{ $rooms = $rooms | append .roomslug }}{{ end -}}
+{{- end -}}
+{{- $rows = sort $rows "key" -}}
+{{- $buildings := slice -}}
+{{- range $rows -}}
+{{- if not (in $buildings .building) }}{{ $buildings = $buildings | append .building }}{{ end -}}
+{{- end -}}
+
+<div class="article article-wide article-head">
+    <h1>{{ partial "title.html" . }} {{ (time.AsTime .Params.isodate).Format "2 January" }}</h1>
+
+    {{- with .Parent }}
+    <p>{{ len $talks }} talks in {{ len $rooms }} rooms. <a href="{{ .RelPermalink }}">All tracks</a></p>
+    {{- end }}
+</div>
+
+<div class="wide-only">
+    {{ partial "gantt.html" (dict "talks" $talks "detail" "tracks") }}
+</div>
+
+<div class="article article-wide narrow-only">
+    {{- range $b := sort $buildings }}
+    <h2>{{ partial "building-link.html" $b }}</h2>
+    {{- range where $rows "building" $b }}
+    <details class="day-block">
+        <summary>
+            {{ partial "track-swatch.html" .track }}<strong>{{ .talk.trackname }}</strong>
+            <span class="day-block-meta">{{ .talk.room }}, {{ partial "time-range.html" . }}, {{ .count }} {{ cond (eq .count 1) "talk" "talks" }}</span>
+        </summary>
+        <p class="day-block-links">{{ partial "track-link.html" (dict "track" .track "name" .talk.trackname) }}, {{ partial "room-link.html" (merge .talk (dict "fragment" (printf "track-%s" .track))) }}</p>
+        <div class="table-scroll">
+        <table class="schedule">
+            <tbody>
+                {{- range where (where $talks "roomslug" .roomslug) "track" .track }}
+                <tr>
+                    <td>{{ partial "time-range.html" . }}</td>
+                    <td>{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</td>
+                </tr>
+                {{- end }}
+            </tbody>
+        </table>
+        </div>
+    </details>
+    {{- end }}
+    {{- end }}
+</div>
+
+{{ end }}

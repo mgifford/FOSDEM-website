@@ -1,0 +1,29 @@
+{{- /* Talks grouped per day, room and track, with first start and last end */ -}}
+{{- $talks := . -}}
+{{- $blocks := slice -}}
+{{- $seen := slice -}}
+{{- range $talks -}}
+{{- $id := printf "%s|%s|%s" .isodate .roomslug .track -}}
+{{- if in $seen $id }}{{ continue }}{{ end -}}
+{{- $seen = $seen | append $id -}}
+{{- $mine := where (where (where $talks "isodate" .isodate) "roomslug" .roomslug) "track" .track -}}
+{{- $first := "" -}}
+{{- $last := "" -}}
+{{- range $mine -}}
+{{- if or (not $first) (lt .start $first) }}{{ $first = .start }}{{ end -}}
+{{- if or (not $last) (gt .end $last) }}{{ $last = .end }}{{ end -}}
+{{- end -}}
+{{- $blocks = $blocks | append (dict
+    "talk" .
+    "isodate" .isodate
+    "roomslug" .roomslug
+    "room" .room
+    "building" .building
+    "track" .track
+    "start" $first
+    "end" $last
+    "count" (len $mine)
+    "key" (printf "%s %s %s" .isodate $first (lower .room))
+) -}}
+{{- end -}}
+{{- return sort $blocks "key" -}}

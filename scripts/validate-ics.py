@@ -1,20 +1,57 @@
-"""Validate the .ics files Hugo generates against the parts of RFC 5545 that
-calendar clients actually reject on.
+"""Validate the calendars Hugo generates against the parts of RFC 5545 that
+calendar clients actually reject on. xCal (RFC 6321) gets the same event checks.
 
 Usage: validate-ics <path>...   (files, or directories searched recursively)
+
+Directories yield *.ics, plus the extensionless schedule exports ical and xcal.
 """
 
 import sys
+import xml.etree.ElementTree as ET
+from datetime import date, datetime
 from pathlib import Path
 
 from icalendar import Calendar
 
 REQUIRED_CALENDAR = ("VERSION", "PRODID")
 REQUIRED_EVENT = ("UID", "DTSTAMP", "DTSTART")
+XCAL = "{urn:ietf:params:xml:ns:icalendar-2.0}"
 
 
-def check(path):
-    """Return a list of problems found in one .ics file."""
+def check_events(events):
+    """Problems shared by both formats. events: list of {PROPERTY: value}."""
+    if not events:
+        return ["no VEVENT"]
+
+    problems = []
+    seen = set()
+    for event in events:
+        summary = event.get("SUMMARY", "<no summary>")
+        for key in REQUIRED_EVENT:
+            if key not in event:
+                problems.append(f"{summary}: missing {key}")
+
+        start, end = event.get("DTSTART"), event.get("DTEND")
+        if start is not None and end is not None:
+            try:
+                if not start < end:
+                    problems.append(f"{summary}: DTEND {end} is not after DTSTART {start}")
+            except TypeError:
+                problems.append(f"{summary}: DTSTART {start} and DTEND {end} are not comparable")
+
+        for key in event:
+            if key.startswith("X-"):
+                problems.append(f"{summary}: non-standard property {key}")
+
+        uid = str(event.get("UID", ""))
+        if uid in seen:
+            problems.append(f"{summary}: duplicate UID {uid}")
+        seen.add(uid)
+    return problems
+
+
+def check_ics(path):
+    """Return a list of problems found in one iCalendar file."""
     problems = []
     raw = path.read_bytes()
 
@@ -34,24 +71,20 @@ def check(path):
         if key not in calendar:
             problems.append(f"VCALENDAR is missing {key}")
 
-    events = calendar.walk("VEVENT")
-    if not events:
-        problems.append("no VEVENT")
-
-    seen = set()
-    for event in events:
-        summary = event.get("SUMMARY", "<no summary>")
-        for key in REQUIRED_EVENT:
-            if key not in event:
-                problems.append(f"{summary}: missing {key}")
-
-        uid = str(event.get("UID", ""))
-        if uid in seen:
-            problems.append(f"{summary}: duplicate UID {uid}")
-        seen.add(uid)
+    events = []
+    for event in calendar.walk("VEVENT"):
+        fields = {key.upper(): event[key] for key in event.keys()}
+        for key in ("DTSTART", "DTEND"):
+            if key in fields:
+                fields[key] = fields[key].dt
+        events.append(fields)
+    problems += check_events(events)
 
     # Only registered properties, so nothing depends on a single vendor's reading.
+    # VEVENTs are covered by check_events.
     for component in calendar.walk():
+        if component.name == "VEVENT":
+            continue
         for key in component.keys():
             if key.upper().startswith("X-"):
                 problems.append(f"{component.name}: non-standard property {key}")
@@ -59,19 +92,76 @@ def check(path):
     return problems
 
 
+def xcal_value(prop):
+    """The typed value of an xCal property: date, date-time, or text."""
+    value = prop[0] if len(prop) else None
+    if value is None:
+        raise ValueError(f"{prop.tag} has no value")
+    kind, text = value.tag.removeprefix(XCAL), (value.text or "")
+    if kind == "date":
+        return date.fromisoformat(text)
+    if kind == "date-time":
+        return datetime.fromisoformat(text)
+    return text
+
+
+def check_xcal(path):
+    """Return a list of problems found in one xCal file."""
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as error:
+        return [f"not well-formed: {error}"]
+
+    if root.tag != f"{XCAL}icalendar":
+        return [f"root is {root.tag}, expected {XCAL}icalendar"]
+
+    calendar = root.find(f"{XCAL}vcalendar")
+    if calendar is None:
+        return ["no vcalendar"]
+
+    problems = []
+    properties = calendar.find(f"{XCAL}properties")
+    names = {p.tag.removeprefix(XCAL).upper() for p in (properties if properties is not None else [])}
+    for key in REQUIRED_CALENDAR:
+        if key not in names:
+            problems.append(f"vcalendar is missing {key}")
+    for key in sorted(names):
+        if key.startswith("X-"):
+            problems.append(f"vcalendar: non-standard property {key}")
+
+    events = []
+    for vevent in calendar.iterfind(f"{XCAL}components/{XCAL}vevent"):
+        fields = {}
+        props = vevent.find(f"{XCAL}properties")
+        for prop in props if props is not None else []:
+            name = prop.tag.removeprefix(XCAL).upper()
+            try:
+                fields[name] = xcal_value(prop)
+            except ValueError as error:
+                problems.append(f"{name}: {error}")
+        events.append(fields)
+    return problems + check_events(events)
+
+
+def calendars(path):
+    if not path.is_dir():
+        return [path]
+    found = list(path.rglob("*.ics")) + list(path.rglob("ical")) + list(path.rglob("xcal"))
+    return sorted(p for p in found if p.is_file())
+
+
 def main(argv):
     paths = []
     for argument in argv:
-        path = Path(argument)
-        paths.extend(sorted(path.rglob("*.ics")) if path.is_dir() else [path])
+        paths.extend(calendars(Path(argument)))
 
     if not paths:
-        print("validate-ics: no .ics files found", file=sys.stderr)
+        print("validate-ics: no calendars found", file=sys.stderr)
         return 1
 
     failed = 0
     for path in paths:
-        problems = check(path)
+        problems = check_xcal(path) if path.name == "xcal" else check_ics(path)
         if problems:
             failed += 1
             print(f"FAIL {path}")

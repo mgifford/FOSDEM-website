@@ -1,0 +1,6 @@
+{{- /* Room name linked to its room page, from a talk map. An optional fragment jumps to an anchor there */ -}}
+{{- with site.GetPage (printf "/schedule/room/%s" .roomslug) -}}
+<a href="{{ .RelPermalink }}{{ with $.fragment }}#{{ . }}{{ end }}">{{ .Title }}</a>
+{{- else -}}
+{{ .room }}
+{{- end -}}

@@ -1,0 +1,33 @@
+{{ define "main" }}
+
+{{- $speakers := slice -}}
+{{- range where .Parent.RegularPages "Layout" "speaker" -}}
+{{- $speakers = $speakers | append (dict "page" . "key" (lower .Title) "letter" (upper (substr .Title 0 1))) -}}
+{{- end -}}
+{{- $speakers = sort $speakers "key" -}}
+{{- $letters := slice -}}
+{{- range $speakers -}}
+{{- if not (in $letters .letter) }}{{ $letters = $letters | append .letter }}{{ end -}}
+{{- end -}}
+
+<div class="article article-wide">
+    <h1>{{ partial "title.html" . }}</h1>
+
+    <nav class="letter-nav" aria-label="Jump to letter">
+        {{- range $letters }}
+        <a href="#letter-{{ . | urlize }}">{{ . }}</a>
+        {{- end }}
+    </nav>
+
+    {{- range $letters }}
+    {{- $letter := . }}
+    <h2 id="letter-{{ $letter | urlize }}">{{ $letter }}</h2>
+    <ul class="speaker-list">
+        {{- range where $speakers "letter" $letter }}
+        <li><a href="{{ .page.RelPermalink }}">{{ partial "title.html" .page }}</a></li>
+        {{- end }}
+    </ul>
+    {{- end }}
+</div>
+
+{{ end }}

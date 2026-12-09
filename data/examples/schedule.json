@@ -1,0 +1,506 @@
+{
+  "url": "https://pretalx.fosdem.org/fosdem-2027/schedule/",
+  "version": "example",
+  "base_url": "https://pretalx.fosdem.org",
+  "conference": {
+    "acronym": "fosdem-2027",
+    "title": "FOSDEM 2027",
+    "start": "2027-01-30",
+    "end": "2027-01-31",
+    "daysCount": 2,
+    "timeslot_duration": "00:05",
+    "time_zone_name": "Europe/Brussels",
+    "colors": {
+      "primary": "#9c3381"
+    },
+    "rooms": [
+      {
+        "name": "janson",
+        "slug": "1-janson",
+        "guid": "00000000-0000-4000-8000-000000000001",
+        "description": "Janson",
+        "capacity": 1415
+      },
+      {
+        "name": "k1105",
+        "slug": "2-k1105",
+        "guid": "00000000-0000-4000-8000-000000000002",
+        "description": "K.1.105 (La Fontaine)",
+        "capacity": 805
+      },
+      {
+        "name": "h1301",
+        "slug": "3-h1301",
+        "guid": "00000000-0000-4000-8000-000000000003",
+        "description": "H.1301 (Cornil)",
+        "capacity": 189
+      },
+      {
+        "name": "k3201",
+        "slug": "4-k3201",
+        "guid": "00000000-0000-4000-8000-000000000004",
+        "description": "K.3.201",
+        "capacity": 92
+      },
+      {
+        "name": "ua2114",
+        "slug": "5-ua2114",
+        "guid": "00000000-0000-4000-8000-000000000005",
+        "description": "UA2.114 (Baudoux)",
+        "capacity": 180
+      },
+      {
+        "name": "ud2120",
+        "slug": "6-ud2120",
+        "guid": "00000000-0000-4000-8000-000000000006",
+        "description": "UD2.120 (Chavanne)",
+        "capacity": 330
+      },
+      {
+        "name": "aw1120",
+        "slug": "7-aw1120",
+        "guid": "00000000-0000-4000-8000-000000000007",
+        "description": "AW1.120",
+        "capacity": 74
+      }
+    ],
+    "tracks": [
+      {
+        "name": "Main Track",
+        "slug": "main",
+        "color": "#dd0000",
+        "type": "maintrack",
+        "cfp_url": ""
+      },
+      {
+        "name": "Example Devroom",
+        "slug": "example-devroom",
+        "color": "#6f42c1",
+        "type": "devroom",
+        "cfp_url": "https://lists.fosdem.org/example"
+      },
+      {
+        "name": "Another Example Devroom",
+        "slug": "another-example-devroom",
+        "color": "#00add8",
+        "type": "devroom",
+        "cfp_url": ""
+      }
+    ],
+    "days": [
+      {
+        "index": 1,
+        "date": "2027-01-30",
+        "day_start": "2027-01-30T04:00:00+01:00",
+        "day_end": "2027-01-31T03:59:00+01:00",
+        "rooms": {
+          "janson": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000101",
+              "code": "EXAMPL",
+              "id": 101,
+              "logo": null,
+              "date": "2027-01-30T09:30:00+01:00",
+              "start": "09:30",
+              "duration": "00:25",
+              "room": "janson",
+              "slug": "fosdem-2027-101-example-welcome-to-fosdem-2027",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMPL/",
+              "title": "Example: Welcome to FOSDEM 2027",
+              "subtitle": "",
+              "track": "Main Track",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "Doors open, coffee runs out, the wifi holds. *Probably.*",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKAAA",
+                  "name": "Example Speaker A",
+                  "avatar": "examples/avatars/a.svg",
+                  "biography": "Has opened more conferences than they have closed tabs.",
+                  "public_name": "Example Speaker A",
+                  "guid": "00000000-0000-4000-8000-00000000a001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKAAA/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMPL/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMPL/",
+              "attachments": []
+            }
+          ],
+          "k1105": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000201",
+              "code": "EXAMP2",
+              "id": 201,
+              "logo": null,
+              "date": "2027-01-30T10:30:00+01:00",
+              "start": "10:30",
+              "duration": "00:30",
+              "room": "k1105",
+              "slug": "fosdem-2027-201-example-your-build-is-slow",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP2/",
+              "title": "Example: Your build is slow",
+              "subtitle": "",
+              "track": "Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "Thirty minutes about caching.\n\n- what to cache\n- what not to cache\n- how to tell the difference",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKBBB",
+                  "name": "Example Speaker B",
+                  "avatar": "examples/avatars/b.svg",
+                  "biography": "Once waited out a full rebuild rather than admit the typo.",
+                  "public_name": "Example Speaker B",
+                  "guid": "00000000-0000-4000-8000-00000000b001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKBBB/"
+                },
+                {
+                  "code": "SPKCCC",
+                  "name": "Example Speaker C",
+                  "avatar": null,
+                  "biography": "",
+                  "public_name": "Example Speaker C",
+                  "guid": "00000000-0000-4000-8000-00000000c001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKCCC/"
+                }
+              ],
+              "links": [
+                {
+                  "title": "Project website",
+                  "url": "https://project.example/",
+                  "type": "related"
+                }
+              ],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP2/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP2/",
+              "attachments": [
+                {
+                  "title": "Slides",
+                  "url": "https://pretalx.fosdem.org/media/fosdem-2027/submissions/EXAMP2/resources/slides.pdf",
+                  "type": "related"
+                }
+              ]
+            },
+            {
+              "guid": "00000000-0000-4000-8000-000000000202",
+              "code": "EXAMP3",
+              "id": 202,
+              "logo": null,
+              "date": "2027-01-30T11:00:00+01:00",
+              "start": "11:00",
+              "duration": "00:45",
+              "room": "k1105",
+              "slug": "fosdem-2027-202-example-running-a-community-on-speculoos",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP3/",
+              "title": "Example: Running a community on speculoos",
+              "subtitle": "",
+              "track": "Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "Governance, burnout and snacks.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": true,
+              "persons": [
+                {
+                  "code": "SPKAAA",
+                  "name": "Example Speaker A",
+                  "avatar": "examples/avatars/a.svg",
+                  "biography": "Has opened more conferences than they have closed tabs.",
+                  "public_name": "Example Speaker A",
+                  "guid": "00000000-0000-4000-8000-00000000a001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKAAA/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP3/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP3/",
+              "attachments": []
+            },
+            {
+              "guid": "00000000-0000-4000-8000-000000000204",
+              "code": "EXAMP7",
+              "id": 204,
+              "logo": null,
+              "date": "2027-01-30T14:00:00+01:00",
+              "start": "14:00",
+              "duration": "00:40",
+              "room": "k1105",
+              "slug": "fosdem-2027-204-example-second-track-same-room",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP7/",
+              "title": "Example: Second track, same room",
+              "subtitle": "",
+              "track": "Another Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "The afternoon belongs to another devroom.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKDDD",
+                  "name": "Example Speaker D",
+                  "avatar": "examples/avatars/d.svg",
+                  "biography": "Believes every problem is a whitespace problem, eventually.",
+                  "public_name": "Example Speaker D",
+                  "guid": "00000000-0000-4000-8000-00000000d001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKDDD/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP7/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP7/",
+              "attachments": []
+            }
+          ],
+          "k3201": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000401",
+              "code": "EXAMP6",
+              "id": 401,
+              "logo": null,
+              "date": "2027-01-30T13:00:00+01:00",
+              "start": "13:00",
+              "duration": "00:30",
+              "room": "k3201",
+              "slug": "fosdem-2027-401-example-frites-are-a-build-system",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP6/",
+              "title": "Example: Frites are a build system",
+              "subtitle": "",
+              "track": "Another Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "Twice fried, like a good incremental build.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKEEE",
+                  "name": "Example Speaker E",
+                  "avatar": "examples/avatars/e.svg",
+                  "biography": "Prefers mayonnaise, has opinions about it.",
+                  "public_name": "Example Speaker E",
+                  "guid": "00000000-0000-4000-8000-00000000e001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKEEE/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP6/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP6/",
+              "attachments": []
+            }
+          ],
+          "ua2114": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000205",
+              "code": "EXAMP8",
+              "id": 205,
+              "logo": null,
+              "date": "2027-01-30T15:00:00+01:00",
+              "start": "15:00",
+              "duration": "00:30",
+              "room": "ua2114",
+              "slug": "fosdem-2027-205-example-one-devroom-two-rooms",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP8/",
+              "title": "Example: One devroom, two rooms",
+              "subtitle": "",
+              "track": "Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "The devroom moves buildings after lunch.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKBBB",
+                  "name": "Example Speaker B",
+                  "avatar": "examples/avatars/b.svg",
+                  "biography": "Once waited out a full rebuild rather than admit the typo.",
+                  "public_name": "Example Speaker B",
+                  "guid": "00000000-0000-4000-8000-00000000b001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKBBB/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP8/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP8/",
+              "attachments": []
+            }
+          ],
+          "ud2120": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000102",
+              "code": "EXAMP9",
+              "id": 102,
+              "logo": null,
+              "date": "2027-01-30T16:00:00+01:00",
+              "start": "16:00",
+              "duration": "00:50",
+              "room": "ud2120",
+              "slug": "fosdem-2027-102-example-waffles-brussels-or-liege",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP9/",
+              "title": "Example: Waffles, Brussels or Liège",
+              "subtitle": "",
+              "track": "Main Track",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "A main track talk in the U building, behind a different prefix.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKEEE",
+                  "name": "Example Speaker E",
+                  "avatar": "examples/avatars/e.svg",
+                  "biography": "Prefers mayonnaise, has opinions about it.",
+                  "public_name": "Example Speaker E",
+                  "guid": "00000000-0000-4000-8000-00000000e001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKEEE/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP9/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP9/",
+              "attachments": []
+            }
+          ]
+        }
+      },
+      {
+        "index": 2,
+        "date": "2027-01-31",
+        "day_start": "2027-01-31T04:00:00+01:00",
+        "day_end": "2027-02-01T03:59:00+01:00",
+        "rooms": {
+          "k1105": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000203",
+              "code": "EXAMP4",
+              "id": 203,
+              "logo": null,
+              "date": "2027-01-31T14:00:00+01:00",
+              "start": "14:00",
+              "duration": "01:15",
+              "room": "k1105",
+              "slug": "fosdem-2027-203-example-the-licence-nobody-read",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP4/",
+              "title": "Example: The licence nobody read",
+              "subtitle": "",
+              "track": "Example Devroom",
+              "type": "Workshop",
+              "language": "en",
+              "abstract": "A field guide to the files at the root of your repository.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKBBB",
+                  "name": "Example Speaker B",
+                  "avatar": "examples/avatars/b.svg",
+                  "biography": "Once waited out a full rebuild rather than admit the typo.",
+                  "public_name": "Example Speaker B",
+                  "guid": "00000000-0000-4000-8000-00000000b001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKBBB/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP4/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP4/",
+              "attachments": []
+            }
+          ],
+          "h1301": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000301",
+              "code": "EXAMP5",
+              "id": 301,
+              "logo": null,
+              "date": "2027-01-31T10:30:00+01:00",
+              "start": "10:30",
+              "duration": "00:40",
+              "room": "h1301",
+              "slug": "fosdem-2027-301-example-my-yaml-has-feelings",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP5/",
+              "title": "Example: My YAML has feelings",
+              "subtitle": "",
+              "track": "Another Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "On indentation and the Norway problem.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKDDD",
+                  "name": "Example Speaker D",
+                  "avatar": "examples/avatars/d.svg",
+                  "biography": "Believes every problem is a whitespace problem, eventually.",
+                  "public_name": "Example Speaker D",
+                  "guid": "00000000-0000-4000-8000-00000000d001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKDDD/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP5/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMP5/",
+              "attachments": []
+            }
+          ],
+          "aw1120": [
+            {
+              "guid": "00000000-0000-4000-8000-000000000302",
+              "code": "EXAMPA",
+              "id": 302,
+              "logo": null,
+              "date": "2027-01-31T11:30:00+01:00",
+              "start": "11:30",
+              "duration": "00:25",
+              "room": "aw1120",
+              "slug": "fosdem-2027-302-example-the-aw-building-exists",
+              "url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMPA/",
+              "title": "Example: The AW building exists",
+              "subtitle": "",
+              "track": "Another Example Devroom",
+              "type": "Talk",
+              "language": "en",
+              "abstract": "Two letters, one building.",
+              "description": null,
+              "recording_license": "",
+              "do_not_record": false,
+              "persons": [
+                {
+                  "code": "SPKAAA",
+                  "name": "Example Speaker A",
+                  "avatar": "examples/avatars/a.svg",
+                  "biography": "Has opened more conferences than they have closed tabs.",
+                  "public_name": "Example Speaker A",
+                  "guid": "00000000-0000-4000-8000-00000000a001",
+                  "url": "https://pretalx.fosdem.org/fosdem-2027/speaker/SPKAAA/"
+                }
+              ],
+              "links": [],
+              "feedback_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMPA/feedback/",
+              "origin_url": "https://pretalx.fosdem.org/fosdem-2027/talk/EXAMPA/",
+              "attachments": []
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

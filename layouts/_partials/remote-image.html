@@ -1,0 +1,37 @@
+{{- /* Local, resized copy of a remote image, or of an assets/ path */ -}}
+{{- with .url -}}
+{{- $url := . -}}
+{{- $res := "" -}}
+{{- $err := "" -}}
+{{- if hasPrefix $url "http" -}}
+{{- with try (resources.GetRemote $url) -}}
+{{- $err = .Err -}}
+{{- $res = .Value -}}
+{{- end -}}
+{{- else -}}
+{{- $res = resources.Get $url -}}
+{{- end -}}
+{{- with $res -}}
+{{- if ne .ResourceType "image" -}}
+{{- warnf "remote-image: %s is %s, not an image" $url .MediaType -}}
+{{- else if eq .MediaType.SubType "svg" -}}
+{{- $img := . | resources.Copy (path.Join "schedule/images" (path.Base .Name)) -}}
+<img src="{{ $img.RelPermalink }}" alt="{{ $.alt }}"{{ with $.class }} class="{{ . }}"{{ end }} loading="lazy">
+{{- else -}}
+{{- $resized := "" -}}
+{{- if $.fill -}}
+{{- $resized = try (.Fill (printf "%s Smart" $.size)) -}}
+{{- else -}}
+{{- $resized = try (.Fit $.size) -}}
+{{- end -}}
+{{- with $resized.Err -}}
+{{- warnf "remote-image: %s: %s" $url . -}}
+{{- else -}}
+{{- $img := $resized.Value | resources.Copy (path.Join "schedule/images" (path.Base $resized.Value.RelPermalink)) -}}
+<img src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="{{ $.alt }}"{{ with $.class }} class="{{ . }}"{{ end }} loading="lazy">
+{{- end -}}
+{{- end -}}
+{{- else -}}
+{{- warnf "remote-image: %s: %s" $url ($err | default "not found") -}}
+{{- end -}}
+{{- end -}}

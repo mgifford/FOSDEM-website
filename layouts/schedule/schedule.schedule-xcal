@@ -1,0 +1,49 @@
+{{- $stamp := site.Lastmod.UTC.Format "2006-01-02T15:04:05Z" -}}
+<?xml version="1.0" encoding="UTF-8"?>
+<icalendar xmlns="urn:ietf:params:xml:ns:icalendar-2.0">
+  <vcalendar>
+    <properties>
+      <prodid><text>-//FOSDEM//{{ site.Title }}//EN</text></prodid>
+      <version><text>2.0</text></version>
+      <calscale><text>GREGORIAN</text></calscale>
+      <method><text>PUBLISH</text></method>
+    </properties>
+    <components>
+{{- $events := sort (where .RegularPages "Layout" "event") "Params.key" }}
+{{- if not $events }}
+      <vevent>
+        <properties>
+          <uid><text>fosdem-{{ site.Params.Year }}@fosdem.org</text></uid>
+          <dtstamp><date-time>{{ $stamp }}</date-time></dtstamp>
+          <dtstart><date>{{ site.Params.DateStart }}</date></dtstart>
+          <dtend><date>{{ ((time.AsTime site.Params.DateEnd).AddDate 0 0 1).Format "2006-01-02" }}</date></dtend>
+          <summary><text>{{ site.Title }}</text></summary>
+          <location><text>{{ printf "%s, %s, %s" site.Params.Venue site.Params.Location site.Params.Country | htmlEscape }}</text></location>
+          <url><uri>{{ .Permalink }}</uri></url>
+        </properties>
+      </vevent>
+{{- end }}
+{{- range $events }}
+{{- $talk := .Params }}
+{{- $prefix := cond .Draft "[Draft] " "" }}
+{{- $speakers := delimit (apply $talk.persons "index" "." "name") ", " }}
+{{- $description := $talk.trackname }}
+{{- with $speakers }}{{ $description = printf "%s\n%s" $description . }}{{ end }}
+{{- $description = printf "%s\n%s" $description .Permalink }}
+      <vevent>
+        <properties>
+          <uid><text>{{ $talk.guid }}@fosdem.org</text></uid>
+          <dtstamp><date-time>{{ $stamp }}</date-time></dtstamp>
+          <dtstart><date-time>{{ $talk.startsxml }}</date-time></dtstart>
+          <dtend><date-time>{{ $talk.endsxml }}</date-time></dtend>
+          <summary><text>{{ printf "%s%s" $prefix .Title | htmlEscape }}</text></summary>
+          <location><text>{{ printf "%s, %s, %s" $talk.room site.Params.Venue site.Params.Location | htmlEscape }}</text></location>
+          <categories><text>{{ $talk.trackname | htmlEscape }}</text></categories>
+          <description><text>{{ $description | htmlEscape }}</text></description>
+          <url><uri>{{ .Permalink }}</uri></url>
+        </properties>
+      </vevent>
+{{- end }}
+    </components>
+  </vcalendar>
+</icalendar>

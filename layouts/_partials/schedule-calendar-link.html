@@ -1,0 +1,18 @@
+{{- /* Calendar widget for a schedule page */ -}}
+{{- with .page.OutputFormats.Get "calendar-schedule" -}}
+<aside class="calendar-widget is-inline">
+    {{ partial "icons/calendar.html" "calendar-widget-icon" }}
+
+    <div class="calendar-widget-text">
+        <strong>{{ $.label }}</strong>
+        <span class="calendar-widget-meta">{{ $.meta }}</span>
+    </div>
+
+    <span class="calendar-widget-actions">
+        {{- if $.subscribe }}
+        <a href="{{ replaceRE "^https?://" "webcal://" .Permalink | safeURL }}">Subscribe</a>
+        {{- end }}
+        <a href="{{ .RelPermalink }}" download>Download</a>
+    </span>
+</aside>
+{{- end -}}

@@ -1,0 +1,57 @@
+{{ define "main" }}
+
+{{- $talks := .Params.talks -}}
+{{- $blocks := partial "schedule-blocks.html" $talks -}}
+{{- $rooms := slice -}}
+{{- range sort $talks "room" -}}
+{{- if not (in $rooms .roomslug) }}{{ $rooms = $rooms | append .roomslug }}{{ end -}}
+{{- end -}}
+
+{{- $days := slice -}}
+{{- range sort $talks "isodate" -}}
+{{- if not (in $days .isodate) }}{{ $days = $days | append .isodate }}{{ end -}}
+{{- end -}}
+
+<div class="article article-wide article-head">
+    <h1>{{ partial "title.html" . }}</h1>
+
+    {{ partial "campus-map.html" (dict "building" (cond (isset site.Data.buildings .Params.building) .Params.building "")) }}
+</div>
+
+<div class="wide-only">
+    {{- range $iso := $days }}
+    <h2>{{ (time.AsTime $iso).Format "Monday 2 January" }}</h2>
+    {{ partial "gantt.html" (dict "talks" (where $talks "isodate" $iso) "detail" "talks") }}
+    {{- end }}
+</div>
+
+<div class="article article-wide narrow-only">
+    <div class="table-scroll">
+    <table class="schedule">
+        <thead>
+            <tr>
+                <th>Day</th>
+                <th>Time</th>
+                <th>Track</th>
+            </tr>
+        </thead>
+        {{- range $slug := $rooms }}
+        {{- $mine := where $blocks "roomslug" $slug }}
+        <tbody>
+            <tr class="schedule-group">
+                <th colspan="3" scope="colgroup">{{ partial "room-link.html" (index $mine 0).talk }}</th>
+            </tr>
+            {{- range $mine }}
+            <tr>
+                <td>{{ (time.AsTime .isodate).Format "Monday" }}</td>
+                <td>{{ partial "time-range.html" . }}</td>
+                <td>{{ partial "track-link.html" (dict "track" .track "name" .talk.trackname) }}</td>
+            </tr>
+            {{- end }}
+        </tbody>
+        {{- end }}
+    </table>
+    </div>
+</div>
+
+{{ end }}

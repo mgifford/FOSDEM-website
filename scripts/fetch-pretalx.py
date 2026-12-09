@@ -1,4 +1,4 @@
-"""Fetch the FOSDEM export from Pretalx into Hugo data files.
+"""Fetch the FOSDEM exports from Pretalx into Hugo data files.
 
 Usage: fetch-pretalx <event-slug> [-o <directory>]
 
@@ -27,6 +27,28 @@ def fetch(event):
         return json.loads(response.read())
 
 
+def fetch_schedule(event):
+    """Return the FOSDEM schedule, or None if the event does not serve it (404).
+    """
+    url = f"{BASE_URL}/{event}/p/schedule.json"
+    try:
+        with urllib.request.urlopen(url, timeout=TIMEOUT) as response:
+            return json.loads(response.read())["schedule"]
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def talks(schedule):
+    """How many talks a schedule holds."""
+    return sum(
+        len(slots)
+        for day in schedule["conference"]["days"]
+        for slots in day["rooms"].values()
+    )
+
+
 def serialise(section):
     """Normalised JSON, so an unchanged export leaves the file byte identical."""
     return json.dumps(section, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
@@ -52,7 +74,8 @@ def main(argv):
 
     try:
         payload = fetch(options.event)
-    except (urllib.error.URLError, json.JSONDecodeError) as error:
+        schedule = fetch_schedule(options.event)
+    except (urllib.error.URLError, json.JSONDecodeError, KeyError) as error:
         print(f"fetch-pretalx: {options.event}: {error}", file=sys.stderr)
         return 1
 
@@ -82,6 +105,31 @@ def main(argv):
         path.write_text(text, encoding="utf-8")
         print(f"{'unchanged' if unchanged else 'updated':9} {path} ({len(section)})")
 
+    path = options.output / "schedule.json"
+    if schedule is None:
+        # This should not occur if the pretalx plugin is active
+        if path.exists():
+            print(
+                f"fetch-pretalx: schedule is gone but {path} exists, "
+                f"delete it first if that is real",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"{'skipped':9} {path} (schedule not served)")
+        return 0
+
+    if not talks(schedule) and path.exists() and talks(json.loads(path.read_text(encoding="utf-8"))):
+        print(
+            f"fetch-pretalx: schedule came back without talks but {path} has some, "
+            f"delete it first if that is real",
+            file=sys.stderr,
+        )
+        return 1
+
+    text = serialise(schedule)
+    unchanged = path.exists() and path.read_text(encoding="utf-8") == text
+    path.write_text(text, encoding="utf-8")
+    print(f"{'unchanged' if unchanged else 'updated':9} {path} ({talks(schedule)} talks)")
     return 0
 
 

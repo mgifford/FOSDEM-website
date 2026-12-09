@@ -1,0 +1,20 @@
+{{- /* Campus map, zoomed to "building" if given. Outlines live in js/map.js only */ -}}
+{{- $js := resources.Get "js/map.js" | resources.ExecuteAsTemplate "js/map.js" site | minify | fingerprint -}}
+{{- $lat := 50.8131 -}}
+{{- $lon := 4.3817 -}}
+{{- $zoom := 16 -}}
+{{- with .building -}}
+{{- with index site.Data.buildings . -}}
+{{- $outline := index . 0 -}}
+{{- $lat = div (math.Sum (apply $outline "index" "." 0)) (len $outline) -}}
+{{- $lon = div (math.Sum (apply $outline "index" "." 1)) (len $outline) -}}
+{{- $zoom = 18 -}}
+{{- end -}}
+{{- end -}}
+<link rel="stylesheet" href="{{ `css/leaflet/leaflet.css` | relURL }}">
+<div class="map"{{ with .id }} id="{{ . }}"{{ end }} data-campus-map{{ with .building }} data-building="{{ . }}"{{ end }} hidden></div>
+<noscript>
+    <p><a href="https://www.openstreetmap.org/?mlat={{ printf "%.5f" $lat }}&amp;mlon={{ printf "%.5f" $lon }}#map={{ $zoom }}/{{ printf "%.5f" $lat }}/{{ printf "%.5f" $lon }}">{{ with .building }}Building {{ . }}{{ else }}The campus{{ end }} on OpenStreetMap</a></p>
+</noscript>
+<script src="{{ `js/leaflet.js` | relURL }}"></script>
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>

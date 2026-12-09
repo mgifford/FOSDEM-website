@@ -18,6 +18,12 @@ mediaTypes:
   text/prometheus:
     suffixes: []
     delimiter: ""
+  text/x-schedule-ical:
+    suffixes: []
+    delimiter: ""
+  application/x-schedule-xcal:
+    suffixes: []
+    delimiter: ""
 
 outputFormats:
   RSS:
@@ -39,6 +45,20 @@ outputFormats:
     mediaType: text/calendar
     baseName: fosdem-all
     isPlainText: true
+  calendar-schedule:
+    mediaType: text/calendar
+    baseName: calendar
+    isPlainText: true
+  schedule-ical:
+    mediaType: text/x-schedule-ical
+    baseName: ical
+    isPlainText: true
+    notAlternative: true
+  schedule-xcal:
+    mediaType: application/x-schedule-xcal
+    baseName: xcal
+    isPlainText: true
+    notAlternative: true
   metrics:
     mediaType: text/prometheus
     baseName: metrics

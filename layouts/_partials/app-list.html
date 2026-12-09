@@ -1,0 +1,23 @@
+{{- /* One line per app: name, website and source icons, then where to get it. A link without url is plain text */ -}}
+<ul class="app-list">
+    {{- range . }}
+    {{- $app := . }}
+    {{- $name := .name }}
+    <li>
+        <span class="app-name">{{ .name }}</span>
+        {{- with .website }}
+        <a class="app-icon" href="{{ . }}" title="Website" aria-label="{{ $name }} website">{{ partial "icons/globe.html" "" }}</a>
+        {{- end }}
+        {{- with .source }}
+        <a class="app-icon" href="{{ . }}" title="Source code" aria-label="{{ $name }} source code">{{ partial "icons/code.html" "" }}</a>
+        {{- end }}
+        {{- if or .links .note }}
+        <span class="app-where">
+            {{- $last := sub (len (.links | default slice)) 1 }}
+            {{- range $i, $link := .links }}{{ if $i }}{{ if and (eq $i $last) (not $app.note) }} and {{ else }}, {{ end }}{{ end }}{{ with $link.url }}<a href="{{ . }}">{{ $link.name }}</a>{{ else }}{{ $link.name }}{{ end }}{{ end }}
+            {{- with .note }}{{ if $app.links }} {{ end }}{{ . | markdownify }}{{ end -}}
+        </span>
+        {{- end }}
+    </li>
+    {{- end }}
+</ul>

@@ -20,9 +20,10 @@ Committed under `static/` and served to every visitor.
 
 ## Map data
 
-The homepage map loads tiles from OpenStreetMap. Map data is
+The campus maps load tiles from OpenStreetMap, and `data/buildings.json` is
+building outlines extracted from it, published in `js/map.js`. Map data is
 © OpenStreetMap contributors, available under the Open Database License. The
-attribution is rendered on the map itself in `layouts/home.html`.
+attribution is rendered on every map by `assets/js/map.js`.
 
 ## Build tools
 

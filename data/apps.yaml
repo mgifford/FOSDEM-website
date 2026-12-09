@@ -1,0 +1,112 @@
+current:
+  - platform: Progressive Web Apps
+    apps:
+      - name: Sojourner
+        website: https://fosdem.sojourner.rocks
+        source: https://github.com/loomchild/sojourner-web
+      - name: Skedz
+        website: https://app.skedz.org/?url=https://cors.skedz.org/https://fosdem.org/2027/schedule/xml
+        source: https://github.com/ysorge/skedz
+      - name: FOSDEM 2026 Schedule Planner
+        website: https://rgbcu.be/dump/fosdem/2026
+        source: https://github.com/RGBCube/site/blob/master/site/dump/fosdem/_fosdem.tsx
+
+  - platform: Android
+    apps:
+      - name: FOSDEM Companion
+        source: https://github.com/cbeyls/fosdem-companion-android
+        links:
+          - { name: Google Play, url: "https://play.google.com/store/apps/details?id=be.digitalia.fosdem" }
+          - { name: F-Droid, url: "https://f-droid.org/packages/be.digitalia.fosdem/" }
+      - name: FOSDEM Schedule
+        source: https://github.com/johnjohndoe/CampFahrplan/tree/fosdem-2025
+        links:
+          - { name: Google Play, url: "https://play.google.com/store/apps/details?id=info.metadude.android.fosdem.schedule" }
+          - { name: F-Droid, url: "https://f-droid.org/en/packages/info.metadude.android.fosdem.schedule/" }
+      - name: Giggity
+        website: https://wilmer.gaa.st/main.php/giggity.html
+        source: https://wilmer.gaa.st/main.php/giggity.html
+        links:
+          - { name: Google Play, url: "https://play.google.com/store/apps/details?id=net.gaast.giggity" }
+          - { name: F-Droid, url: "https://f-droid.org/en/packages/net.gaast.giggity/" }
+
+  - platform: iOS
+    apps:
+      - name: FOSDEM.app
+        source: https://github.com/mttcrsp/fosdem
+        links:
+          - { name: App Store, url: "https://apps.apple.com/app/fosdem-app/id1513719757" }
+
+  - platform: Others
+    apps:
+      - name: "KDE Plasma: Kongress"
+        source: https://invent.kde.org/utilities/kongress
+        links:
+          - { name: postmarketOS, url: "https://postmarketos.org/" }
+          - { name: Flathub, url: "https://flathub.org/apps/details/org.kde.kongress" }
+        note: and more.
+      - name: "QT-based (Desktops, Maemo5): confclerk"
+        website: https://www.toastfreeware.priv.at/confclerk
+        source: https://www.toastfreeware.priv.at/confclerk
+        note: In official Debian, Ubuntu and Maemo5 repositories, the successor of [fosdem-maemo](https://sourceforge.net/projects/fosdem-maemo/).
+      - name: "Sailfish OS: FOSDEM QML"
+        source: https://gitlab.com/fabrixxm/harbour-fosdem-qml
+        note: Sailfish Store.
+      - name: "Sailfish OS: FOSDEM Org (QML fork)"
+        source: https://codeberg.org/flypig/harbour-fosdem-org
+        links:
+          - { name: Chum, url: "https://sailfishos-chum.github.io/apps/harbour-fosdem-org/" }
+          - { name: OpenRepos, url: "https://openrepos.net/content/flypig/fosdem-org" }
+      - name: "GTK Mobile/Desktop: Confy"
+        website: https://confy.kirgroup.net
+        source: https://confy.kirgroup.net
+        note: AUR for ArchLinux.
+      - name: "Playdate: Kurbelfahrplan"
+        website: https://captnemo.in/kurbelfahrplan/
+        source: https://codeberg.org/captn3m0/kurbelfahrplan
+
+archive:
+  - name: "Android: FOSDEM (2020)"
+    source: https://github.com/PeterMathijssen/aia/blob/master/fosdem_xml_12.aia
+    links:
+      - { name: Google Play }
+  - name: Generic mobile web interface (2020)
+    note: Thanks to our friends at Froscon.
+  - name: "iPhone: fosdem-org (2020)"
+    source: https://github.com/johanhenselmans/fosdem/
+    links:
+      - { name: App Store, url: "https://apps.apple.com/au/app/fosdem-org/id941904933" }
+  - name: "Windows Phone: FOSDEM (2020)"
+    source: https://github.com/julianls/FOSDEM
+    links:
+      - { name: Microsoft Store }
+    note: (older release)
+  - name: "Ubuntu Phone: FOSDEM (2020)"
+    source: https://github.com/delijati/fosdem-qml
+    links:
+      - { name: OpenStore, url: "https://open-store.io/app/fosdem-qml.delijati" }
+  - name: "N900: Sojourner (2019)"
+    website: https://github.com/loomchild/sojourner
+    source: https://github.com/loomchild/sojourner
+    links:
+      - { name: extras-devel, url: "http://maemo.org/packages/view/sojourner/" }
+      - { name: deb package, url: "https://github.com/loomchild/sojourner/releases/download/v0.3.4/sojourner_0.3.4_all.deb" }
+  - name: "Android: fosdem-android"
+    source: https://sourceforge.net/projects/fosdem-android
+    links:
+      - { name: GitHub fork of 2013, url: "https://github.com/rkallensee/fosdem-android" }
+      - { name: APK download }
+      - { name: Google Play }
+  - name: "iPhone: fosdem-iphone"
+    source: https://github.com/leonhandreke/fosdem
+    links:
+      - { name: App Store }
+  - name: "WebOS: fosdem-webos"
+    links:
+      - { name: HP App Catalog }
+      - { name: IPK download }
+  - name: "N9/N950: rzr fosdem-schedule"
+    website: "http://www.who.is.free.fr/wiki/doku.php?id=be#"
+    note: Installation instructions are a bit down the website.
+  - name: "Symbian: semperFosdem"
+    note: Port of fosdem-schedule for Symbian S60/Qt, last confirmed in 2011.

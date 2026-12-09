@@ -1,0 +1,3 @@
+{{- /* Minutes since midnight of an "HH:MM" time */ -}}
+{{- $t := time.AsTime (printf "2000-01-01T%s:00" .) -}}
+{{- return add (mul $t.Hour 60) $t.Minute -}}

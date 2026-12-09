@@ -1,0 +1,7 @@
+{{- /* Track name linked to its track page, after a colour derived from the slug. Takes track (slug) and name */ -}}
+{{ partial "track-swatch.html" .track }}
+{{- with site.GetPage (printf "/schedule/track/%s" .track) -}}
+<a href="{{ .RelPermalink }}">{{ .Title }}</a>
+{{- else -}}
+{{ $.name }}
+{{- end -}}

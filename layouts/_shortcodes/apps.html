@@ -1,0 +1,10 @@
+{{- /* Mobile schedule apps from data/apps.yaml: "current" by platform, or "archive" */ -}}
+{{- $which := .Get 0 -}}
+{{- if eq $which "archive" }}
+{{ partial "app-list.html" site.Data.apps.archive }}
+{{- else }}
+{{- range site.Data.apps.current }}
+<h3>{{ .platform }}</h3>
+{{ partial "app-list.html" .apps }}
+{{- end }}
+{{- end }}

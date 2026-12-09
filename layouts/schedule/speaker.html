@@ -1,0 +1,30 @@
+{{ define "main" }}
+
+{{- $talks := .Params.talks -}}
+
+<div class="article">
+    <div class="speaker-header">
+        {{ partial "remote-image.html" (dict "url" .Params.avatar "size" "320x320" "fill" true "alt" "" "class" "speaker-photo") }}
+        <h1>{{ partial "title.html" . }}</h1>
+    </div>
+
+    {{ .Content }}
+
+    <h2>{{ cond (eq (len $talks) 1) "Talk" "Talks" }}</h2>
+    <ul class="speaker-talks">
+        {{- range $talks }}
+        <li>
+            {{- with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}
+            <span class="speaker-talk-meta">{{ (time.AsTime .isodate).Format "Monday" }} {{ partial "time-range.html" . }}, {{ partial "room-link.html" . }}, {{ partial "track-link.html" (dict "track" .track "name" .trackname) }}</span>
+        </li>
+        {{- end }}
+    </ul>
+
+    {{ partial "schedule-calendar-link.html" (dict
+        "page" .
+        "label" (cond (eq (len $talks) 1) "Add this talk to your calendar" (printf "Add all %d talks to your calendar" (len $talks)))
+        "meta" (delimit (uniq (apply $talks "index" "." "day")) " and ")
+    ) }}
+</div>
+
+{{ end }}

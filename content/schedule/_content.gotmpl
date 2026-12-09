@@ -1,0 +1,198 @@
+{{- /* Pretalx schedule, or draft-only examples until it is released */ -}}
+{{- $schedule := site.Data.pretalx.schedule -}}
+{{- with $schedule.schedule }}{{ $schedule = . }}{{ end -}}
+{{- $example := not $schedule -}}
+{{- if $example }}{{ $schedule = site.Data.examples.schedule }}{{ end -}}
+{{- $draft := cond $example (dict "draft" true) dict -}}
+{{- $outputs := slice "html" "calendar-schedule" -}}
+
+{{- $tracks := dict -}}
+{{- range $schedule.conference.tracks -}}
+{{- $tracks = merge $tracks (dict .name .) -}}
+{{- end -}}
+
+{{- /* Rooms: name is a code, description the readable name */ -}}
+{{- $rooms := dict -}}
+{{- range $schedule.conference.rooms -}}
+{{- $title := .description | default .name -}}
+{{- $lower := lower $title -}}
+{{- $building := upper (substr $title 0 1) -}}
+{{- if hasPrefix $lower "aw" }}{{ $building = "AW" }}{{ else if hasPrefix $lower "janson" }}{{ $building = "J" }}{{ end -}}
+{{- $rooms = merge $rooms (dict .name (dict
+  "slug" (urlize (lower .name))
+  "title" $title
+  "building" $building
+  "capacity" .capacity
+)) -}}
+{{- end -}}
+
+{{- $byTrack := dict -}}
+{{- $byRoom := dict -}}
+{{- $byDay := dict -}}
+{{- $speakers := dict -}}
+{{- range $day := $schedule.conference.days -}}
+{{- range $room, $slots := $day.rooms -}}
+{{- range $slots -}}
+{{- $track := index $tracks .track -}}
+{{- if not $track -}}
+{{- warnf "schedule: %q has unknown track %q, skipping it" .slug .track -}}
+{{- continue -}}
+{{- end -}}
+{{- $roomInfo := index $rooms .room -}}
+{{- if not $roomInfo -}}
+{{- warnf "schedule: %q has unknown room %q, skipping it" .slug .room -}}
+{{- continue -}}
+{{- end -}}
+{{- $start := time.AsTime .date -}}
+{{- $parts := split .duration ":" -}}
+{{- $end := $start.Add (time.ParseDuration (printf "%sh%sm" (index $parts 0) (index $parts 1))) -}}
+{{- $persons := slice -}}
+{{- range .persons -}}
+{{- $persons = $persons | append (dict "code" .code "name" .name "biography" .biography "avatar" .avatar) -}}
+{{- end -}}
+{{- $talk := dict
+  "slug" .slug
+  "guid" .guid
+  "title" .title
+  "track" $track.slug
+  "trackname" $track.name
+  "isodate" ($start.Format "2006-01-02")
+  "day" ($start.Format "Monday")
+  "start" ($start.Format "15:04")
+  "end" ($end.Format "15:04")
+  "startsutc" ($start.UTC.Format "20060102T150405Z")
+  "endsutc" ($end.UTC.Format "20060102T150405Z")
+  "startsxml" ($start.UTC.Format "2006-01-02T15:04:05Z")
+  "endsxml" ($end.UTC.Format "2006-01-02T15:04:05Z")
+  "room" $roomInfo.title
+  "roomslug" $roomInfo.slug
+  "building" $roomInfo.building
+  "persons" $persons
+  "key" (printf "%s %s" .date .room)
+-}}
+{{- $byTrack = merge $byTrack (dict $track.slug ((index $byTrack $track.slug | default slice) | append $talk)) -}}
+{{- $byRoom = merge $byRoom (dict $roomInfo.slug ((index $byRoom $roomInfo.slug | default slice) | append $talk)) -}}
+{{- $dayslug := lower $talk.day -}}
+{{- $byDay = merge $byDay (dict $dayslug ((index $byDay $dayslug | default slice) | append $talk)) -}}
+{{- range $persons -}}
+{{- $known := index $speakers .code | default (dict "talks" slice) -}}
+{{- $speakers = merge $speakers (dict .code (merge . (dict "talks" ($known.talks | append $talk)))) -}}
+{{- end -}}
+
+{{- $.AddPage (merge $draft (dict
+  "path" (printf "event/%s" .slug)
+  "kind" "page"
+  "title" .title
+  "layout" "event"
+  "outputs" $outputs
+  "content" (dict "mediaType" "text/markdown" "value" (.abstract | default ""))
+  "params" (merge $talk (dict
+    "links" (.links | default slice)
+    "attachments" (.attachments | default slice)
+    "logo" .logo
+    "feedback" .feedback_url
+  ))
+)) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- range $schedule.conference.tracks -}}
+{{- $talks := index $byTrack .slug -}}
+{{- if not $talks }}{{ continue }}{{ end -}}
+{{- $.AddPage (merge $draft (dict
+  "path" (printf "track/%s" .slug)
+  "kind" "page"
+  "title" .name
+  "layout" "track"
+  "outputs" $outputs
+  "params" (dict
+    "type" .type
+    "talks" (sort $talks "key")
+  )
+)) -}}
+{{- end -}}
+
+{{- range $name, $room := $rooms -}}
+{{- $talks := index $byRoom $room.slug -}}
+{{- if not $talks }}{{ continue }}{{ end -}}
+{{- $.AddPage (merge $draft (dict
+  "path" (printf "room/%s" $room.slug)
+  "kind" "page"
+  "title" $room.title
+  "layout" "room"
+  "params" (dict
+    "building" $room.building
+    "capacity" $room.capacity
+    "nav" (printf "https://nav.fosdem.org/l/%s/" $room.slug)
+    "talks" (sort $talks "key")
+  )
+)) -}}
+{{- end -}}
+
+{{- $byBuilding := dict -}}
+{{- range $name, $room := $rooms -}}
+{{- $talks := index $byRoom $room.slug -}}
+{{- if not $talks }}{{ continue }}{{ end -}}
+{{- $byBuilding = merge $byBuilding (dict $room.building ((index $byBuilding $room.building | default slice) | append $talks)) -}}
+{{- end -}}
+{{- range $building, $talks := $byBuilding -}}
+{{- $.AddPage (merge $draft (dict
+  "path" (printf "building/%s" (lower $building))
+  "kind" "page"
+  "title" (printf "Building %s" $building)
+  "layout" "building"
+  "params" (dict
+    "building" $building
+    "talks" (sort $talks "key")
+  )
+)) -}}
+{{- end -}}
+
+{{- range $slug, $talks := $byDay -}}
+{{- $first := index (sort $talks "key") 0 -}}
+{{- $.AddPage (merge $draft (dict
+  "path" (printf "day/%s" $slug)
+  "kind" "page"
+  "title" $first.day
+  "layout" "day"
+  "weight" (int (replace $first.isodate "-" ""))
+  "params" (dict
+    "isodate" $first.isodate
+    "talks" (sort $talks "key")
+  )
+)) -}}
+{{- end -}}
+
+{{- range $code, $speaker := $speakers -}}
+{{- $.AddPage (merge $draft (dict
+  "path" (printf "speaker/%s" $code)
+  "kind" "page"
+  "title" $speaker.name
+  "layout" "speaker"
+  "outputs" $outputs
+  "content" (dict "mediaType" "text/markdown" "value" ($speaker.biography | default ""))
+  "params" (dict
+    "avatar" $speaker.avatar
+    "talks" (sort $speaker.talks "key")
+  )
+)) -}}
+{{- end -}}
+
+{{- if $byDay -}}
+{{- $.AddPage (merge $draft (dict
+  "path" "events"
+  "kind" "page"
+  "title" "All talks"
+  "layout" "events"
+)) -}}
+{{- end -}}
+
+{{- if $speakers -}}
+{{- $.AddPage (merge $draft (dict
+  "path" "speakers"
+  "kind" "page"
+  "title" "Speakers"
+  "layout" "speakers"
+)) -}}
+{{- end -}}

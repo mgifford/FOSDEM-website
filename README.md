@@ -14,7 +14,8 @@ All tools are provided by the Nix dev shell:
 nix develop
 ```
 
-This gives you `hugo`, `just`, `woff2`, `validate-ics`, `check-links` and `fetch-pretalx`.
+This gives you `hugo`, `just`, `woff2`, `validate-ics`, `check-links`, `fetch-pretalx` and
+`fetch-buildings`.
 
 Without Nix, install Hugo 0.155+ manually.
 
@@ -52,7 +53,16 @@ in the `justfile`. Output is sorted and indented.
 `tracks.json` holds every track that has tracksettings, whatever its type. `cfp_url` is
 empty until a devroom fills it in, so templates must treat that as the normal case.
 
+`schedule.json`: `https://pretalx.fosdem.org/fosdem-{year}/schedule/export/schedule_fosdem.json`.
+404 until released, skipped.
+
 `data/staff.yaml` is hand-maintained and carries over between editions.
+
+`data/buildings.json`: campus outlines from OpenStreetMap, committed, refreshed by hand:
+
+```sh
+nix develop -c fetch-buildings
+```
 
 ## Deploy
 
@@ -98,6 +108,17 @@ root.
 
 Production is `/var/www/fosdem.org/public/2027/` as `www-live`. A dry run does not test
 write permission, so a clean `-n` pass is no guarantee the real sync will succeed.
+
+To build staging against a schedule pretalx does not publish yet, such as last year's
+`schedule_fosdem.json` saved while logged in:
+
+```sh
+just deploy-staging-with path/to/schedule_fosdem.json        # dry run
+just deploy-staging-with path/to/schedule_fosdem.json go=1   # writes
+```
+
+It skips `fetch` and the `pretalx/` copy, and removes the file from `data/pretalx` afterwards.
+`just serve-with path/to/schedule_fosdem.json` does the same for the local dev server.
 
 ### PR Previews
 
@@ -190,6 +211,30 @@ Validation runs in CI after the build:
 ```sh
 nix develop -c validate-ics public
 ```
+
+### Schedule
+
+Built by `content/schedule/_content.gotmpl` from `data/pretalx/schedule.json`:
+
+```
+/schedule/                  tracks, days, speakers   + ical, xcal
+/schedule/track/<slug>/                              + calendar.ics, subscribable
+/schedule/event/<slug>/                              + calendar.ics
+/schedule/speaker/<code>/                            + calendar.ics
+/schedule/speakers/
+/schedule/room/<name>/
+/schedule/building/<b>/
+/schedule/day/<weekday>/
+/schedule/mobile/           hand-maintained
+```
+
+Unreleased: drafts from `data/examples/schedule.json`. `ical` and `xcal` hold only the weekend.
+
+Avatars and logos: `resources.GetRemote`. No cache in CI.
+
+Building: `AW`, `J` (Janson), else first letter of the room name.
+
+Track colour: `FNV-32a(track slug) mod 360` as hue, in `_partials/track-hue.html`. Stable across years, changes only with the slug.
 
 ### Links
 

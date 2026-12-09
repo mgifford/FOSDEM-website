@@ -30,6 +30,32 @@ build-staging: fetch
     cp -r data/pretalx dist/staging/pretalx
     validate-ics dist/staging
 
+# Local dev server against a local schedule.json, removed again on exit
+serve-with $file:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target=data/pretalx/schedule.json
+    [[ -f "$file" ]] || { echo "no such file: $file" >&2; exit 1; }
+    [[ ! -e "$target" ]] || { echo "$target exists, move it away first" >&2; exit 1; }
+    mkdir -p data/pretalx
+    cp "$file" "$target"
+    trap 'rm -f "$target"' EXIT
+    hugo server --baseURL=http://127.0.0.1/{{year}} -D --disableFastRender
+
+# staging build against a local schedule.json, removed again afterwards
+build-staging-with $file:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target=data/pretalx/schedule.json
+    [[ -f "$file" ]] || { echo "no such file: $file" >&2; exit 1; }
+    [[ ! -e "$target" ]] || { echo "$target exists, move it away first" >&2; exit 1; }
+    mkdir -p data/pretalx
+    cp "$file" "$target"
+    trap 'rm -f "$target"' EXIT
+    hugo build -b https://staging.fosdem.org/{{year}}/ -D \
+        -d dist/staging --cleanDestinationDir
+    validate-ics dist/staging
+
 # production baseURL, drafts excluded
 build-live: fetch
     hugo build -b https://fosdem.org/{{year}}/ \
@@ -49,6 +75,11 @@ build-preview $pr: fetch
 
 # Sync to staging. Dry run unless go=1
 deploy-staging go="": build-staging
+    rsync -avz --delete {{ if go == "" { "--dry-run" } else { "" } }} dist/staging/ \
+        www-staging@{{host}}:{{staging_root}}/{{year}}/
+
+# Sync build-staging-with to staging. Dry run unless go=1
+deploy-staging-with $file go="": (build-staging-with file)
     rsync -avz --delete {{ if go == "" { "--dry-run" } else { "" } }} dist/staging/ \
         www-staging@{{host}}:{{staging_root}}/{{year}}/
 

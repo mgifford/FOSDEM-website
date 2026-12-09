@@ -38,11 +38,20 @@
             python3 ${./scripts/fetch-pretalx.py} "$@"
           '';
         };
+
+        fetch-buildings = pkgs.writeShellApplication {
+          name = "fetch-buildings";
+          runtimeInputs = [ pkgs.python3 ];
+          text = ''
+            python3 ${./scripts/fetch-buildings.py} "$@"
+          '';
+        };
       in
       {
         packages.validate-ics = validate-ics;
         packages.check-links = check-links;
         packages.fetch-pretalx = fetch-pretalx;
+        packages.fetch-buildings = fetch-buildings;
 
         apps.validate-ics = {
           type = "app";
@@ -59,6 +68,11 @@
           program = "${fetch-pretalx}/bin/fetch-pretalx";
         };
 
+        apps.fetch-buildings = {
+          type = "app";
+          program = "${fetch-buildings}/bin/fetch-buildings";
+        };
+
         devShells.default = pkgs.mkShell {
           buildInputs = [
             pkgs.git
@@ -68,6 +82,7 @@
             pkgs.rsync
             pkgs.woff2
             check-links
+            fetch-buildings
             fetch-pretalx
             validate-ics
           ];

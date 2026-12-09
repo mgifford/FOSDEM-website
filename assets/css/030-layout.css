@@ -12,6 +12,11 @@
     border-bottom: 1px solid var(--c-line-footer);
 }
 
+body:has(.article-wide) .site-header,
+body:has(.article-wide) .site-footer {
+    max-width: 1280px;
+}
+
 .site-header.is-home {
     justify-content: center;
     padding-inline: 1rem;
@@ -101,6 +106,11 @@
     margin: .4em 0 0;
 }
 
+.hero-stats {
+    font-size: clamp(.85rem, min(2.4vw, calc(1.8 * var(--vh))), 1.3rem);
+    margin: .8em 0 0;
+}
+
 .site-footer {
     margin-top: auto;
     width: 100%;
@@ -112,12 +122,26 @@
     text-align: center;
 }
 
+.footer-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+    gap: 1.25em 2em;
+    margin: 0 0 1.5em;
+    text-align: left;
+}
+
+.footer-nav h2 {
+    margin: 0 0 .4em;
+    font-family: var(--f-mono);
+    font-size: .75rem;
+    font-weight: bold;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--c-footer);
+}
+
 .footer-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: .4em 1.4em;
-    margin: 0 0 1.1em;
+    margin: 0;
     padding: 0;
     list-style: none;
 }

@@ -1,0 +1,22 @@
+{{- /* VEVENT lines for one talk map from the schedule content adapter */ -}}
+{{- $talk := .talk -}}
+{{- $prefix := cond .draft "[Draft] " "" -}}
+{{- $url := "" -}}
+{{- with site.GetPage (printf "/schedule/event/%s" $talk.slug) }}{{ $url = .Permalink }}{{ end -}}
+{{- $speakers := delimit (apply $talk.persons "index" "." "name") ", " -}}
+{{- $description := $talk.trackname -}}
+{{- with $speakers }}{{ $description = printf "%s\n%s" $description . }}{{ end -}}
+{{- $description = printf "%s\n%s" $description $url -}}
+{{- $location := printf "%s, %s, %s" $talk.room site.Params.Venue site.Params.Location -}}
+{{- return slice
+    "BEGIN:VEVENT"
+    (printf "UID:%s@fosdem.org" $talk.guid)
+    (printf "DTSTAMP:%s" (site.Lastmod.UTC.Format "20060102T150405Z"))
+    (printf "DTSTART:%s" $talk.startsutc)
+    (printf "DTEND:%s" $talk.endsutc)
+    (printf "SUMMARY:%s" (partial "ics-text.html" (printf "%s%s" $prefix $talk.title)))
+    (printf "LOCATION:%s" (partial "ics-text.html" $location))
+    (printf "DESCRIPTION:%s" (partial "ics-text.html" $description))
+    (printf "URL:%s" $url)
+    "END:VEVENT"
+-}}

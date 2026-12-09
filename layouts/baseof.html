@@ -25,6 +25,7 @@
     <script>
         // Same behaviour as the main site: explicit choice wins, else follow the OS.
         // Runs in head so the theme is set before first paint.
+        if (new URLSearchParams(location.search).has('fluo')) localStorage.setItem('theme', 'fluo');
         const saved = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
@@ -43,6 +44,7 @@
     <script>
         const toggle = document.getElementById('themeToggle');
         const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+        toggle.hidden = false;
         toggle.setAttribute('aria-pressed', isDark());
 
         toggle.addEventListener('click', () => {
@@ -52,6 +54,17 @@
             toggle.setAttribute('aria-pressed', theme === 'dark');
         });
     </script>
+    {{- if eq .Section "schedule" }}
+    <script>
+        {
+            const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Brussels' }).replace(' ', 'T').slice(0, 16);
+            document.querySelectorAll('.time-range').forEach((range) => {
+                const [start, end] = range.querySelectorAll('time');
+                if (start.dateTime <= now && now < end.dateTime) range.closest('tr, details')?.classList.add('is-now');
+            });
+        }
+    </script>
+    {{- end }}
 </body>
 
 </html>
