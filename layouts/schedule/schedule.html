@@ -53,10 +53,14 @@
         {{- end }}
         <li>
             <a href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a>
+            {{- if not $talks }}
+            <span class="track-meta">not scheduled yet</span>
+            {{- else }}
             <span class="track-meta">{{ delimit $days ", " " and " }},
                 {{- if gt (len $rooms) 2 }} {{ len $rooms }} rooms
                 {{- else }}{{ range $i, $r := $rooms }}{{ if $i }} and{{ end }} {{ partial "room-link.html" $r }}{{ end }}
                 {{- end }}</span>
+            {{- end }}
         </li>
         {{- end }}
     </ul>

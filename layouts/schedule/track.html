@@ -17,7 +17,25 @@
 {{- end -}}
 
 <div class="article">
-    <h1>{{ partial "track-swatch.html" (index $talks 0).track }}{{ partial "title.html" . }}</h1>
+    <h1>{{ partial "track-swatch.html" .Params.slug }}{{ partial "title.html" . }}</h1>
+
+    {{- if not $talks }}
+    <p>No talks have been scheduled in this track yet.</p>
+
+    {{- with .Params.cfp }}
+    <dl class="event-meta">
+        <dt>Call for participation</dt>
+        <dd><a href="{{ . }}">Read the call for participation</a></dd>
+    </dl>
+    {{- end }}
+
+    {{ partial "schedule-calendar-link.html" (dict
+        "page" .
+        "label" "Subscribe to this track"
+        "meta" "Talks appear in your calendar once they are scheduled"
+        "subscribe" true
+    ) }}
+    {{- else }}
 
     <dl class="event-meta">
         {{- range $summary }}
@@ -57,6 +75,7 @@
         </tbody>
     </table>
     </div>
+    {{- end }}
     {{- end }}
 </div>
 

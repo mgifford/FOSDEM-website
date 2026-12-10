@@ -98,8 +98,7 @@
 {{- end -}}
 
 {{- range $schedule.conference.tracks -}}
-{{- $talks := index $byTrack .slug -}}
-{{- if not $talks }}{{ continue }}{{ end -}}
+{{- $talks := index $byTrack .slug | default slice -}}
 {{- $.AddPage (merge $draft (dict
   "path" (printf "track/%s" .slug)
   "kind" "page"
@@ -108,14 +107,15 @@
   "outputs" $outputs
   "params" (dict
     "type" .type
+    "slug" .slug
+    "cfp" (cond (hasPrefix (.cfp_url | default "") "http") .cfp_url "")
     "talks" (sort $talks "key")
   )
 )) -}}
 {{- end -}}
 
 {{- range $name, $room := $rooms -}}
-{{- $talks := index $byRoom $room.slug -}}
-{{- if not $talks }}{{ continue }}{{ end -}}
+{{- $talks := index $byRoom $room.slug | default slice -}}
 {{- $.AddPage (merge $draft (dict
   "path" (printf "room/%s" $room.slug)
   "kind" "page"
@@ -132,11 +132,16 @@
 
 {{- $byBuilding := dict -}}
 {{- range $name, $room := $rooms -}}
-{{- $talks := index $byRoom $room.slug -}}
-{{- if not $talks }}{{ continue }}{{ end -}}
-{{- $byBuilding = merge $byBuilding (dict $room.building ((index $byBuilding $room.building | default slice) | append $talks)) -}}
+{{- $talks := index $byRoom $room.slug | default slice -}}
+{{- $known := index $byBuilding $room.building | default (dict "talks" slice "empty" slice) -}}
+{{- if $talks -}}
+{{- $known = merge $known (dict "talks" ($known.talks | append $talks)) -}}
+{{- else -}}
+{{- $known = merge $known (dict "empty" ($known.empty | append (dict "roomslug" $room.slug "room" $room.title "key" (lower $room.title)))) -}}
 {{- end -}}
-{{- range $building, $talks := $byBuilding -}}
+{{- $byBuilding = merge $byBuilding (dict $room.building $known) -}}
+{{- end -}}
+{{- range $building, $known := $byBuilding -}}
 {{- $.AddPage (merge $draft (dict
   "path" (printf "building/%s" (lower $building))
   "kind" "page"
@@ -144,7 +149,8 @@
   "layout" "building"
   "params" (dict
     "building" $building
-    "talks" (sort $talks "key")
+    "talks" (sort $known.talks "key")
+    "empty" (sort $known.empty "key")
   )
 )) -}}
 {{- end -}}

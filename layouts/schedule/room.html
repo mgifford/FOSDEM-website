@@ -24,6 +24,10 @@
 
     {{ partial "campus-map.html" (dict "building" (cond (isset site.Data.buildings .Params.building) .Params.building "")) }}
 
+    {{- if not $talks }}
+    <p>No talks have been scheduled in this room yet.</p>
+    {{- end }}
+
     {{- $blocks := partial "schedule-blocks.html" $talks }}
     {{- $anchored := slice }}
     {{- range $iso := $days }}

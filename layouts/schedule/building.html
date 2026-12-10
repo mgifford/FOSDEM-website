@@ -25,6 +25,7 @@
     {{- end }}
 </div>
 
+{{- if $talks }}
 <div class="article article-wide narrow-only">
     <div class="table-scroll">
     <table class="schedule">
@@ -53,5 +54,12 @@
     </table>
     </div>
 </div>
+{{- end }}
+
+{{- with .Params.empty }}
+<div class="article article-wide">
+    <p>No talks scheduled yet in {{ range $i, $r := . }}{{ if $i }}{{ if eq $i (sub (len $.Params.empty) 1) }} and {{ else }}, {{ end }}{{ end }}{{ partial "room-link.html" $r }}{{ end }}.</p>
+</div>
+{{- end }}
 
 {{ end }}
