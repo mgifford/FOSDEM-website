@@ -294,6 +294,17 @@
     text-wrap: balance;
 }
 
+.figure.is-small {
+    float: right;
+    width: 33%;
+    margin: 0 0 1em 2.5em;
+}
+
+.figure.is-half {
+    width: 50%;
+    margin-inline: auto;
+}
+
 .article .legal-details {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -314,6 +325,13 @@
 }
 
 @media (max-width: 30em) {
+    .figure.is-small,
+    .figure.is-half {
+        float: none;
+        width: auto;
+        margin: 1.75em 0;
+    }
+
     .article .legal-details {
         grid-template-columns: 1fr;
         gap: 0;

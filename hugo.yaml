@@ -11,6 +11,8 @@ markup:
   goldmark:
     parser:
       wrapStandAloneImageWithinParagraph: false
+      attribute:
+        block: true
   highlight:
     noClasses: false
 

@@ -34,16 +34,26 @@
 {{- end -}}
 
 {{- $url = $base.RelPermalink -}}
-{{- $attrs = printf ` width="%d" height="%d" srcset="%s" sizes="(max-width: 952px) calc(100vw - 2rem), 920px"` $base.Width $base.Height (delimit $set ", ") -}}
+{{- $sizes := "(max-width: 952px) calc(100vw - 2rem), 920px" -}}
+{{- if eq .Attributes.size "small" }}{{ $sizes = "(max-width: 30em) calc(100vw - 2rem), 310px" }}{{ end -}}
+{{- if eq .Attributes.size "half" }}{{ $sizes = "(max-width: 30em) calc(100vw - 2rem), 460px" }}{{ end -}}
+{{- $attrs = printf ` width="%d" height="%d" srcset="%s" sizes="%s"` $base.Width $base.Height (delimit $set ", ") $sizes -}}
 {{- else if and (not $remote) $img -}}
 {{- $url = $img.RelPermalink -}}
 {{- end -}}
 
 {{- $tag := printf `<img src="%s" alt="%s"%s loading="lazy" decoding="async">` $url (.PlainText | htmlEscape) $attrs -}}
 
-{{- if and .IsBlock (ne .Title "") -}}
-<figure class="figure">{{ $tag | safeHTML }}
-<figcaption>{{ .Title }}</figcaption>
+{{- $size := "" -}}
+{{- with .Attributes.size -}}
+{{- if in (slice "small" "half") . }}{{ $size = printf " is-%s" . }}{{ else }}{{ errorf "render-image: unknown size %q in %s, use small or half" . $.PageInner.File.Path }}{{ end -}}
+{{- end -}}
+
+{{- if and .IsBlock (or (ne .Title "") $size) -}}
+<figure class="figure{{ $size }}">{{ $tag | safeHTML }}
+{{- with .Title }}
+<figcaption>{{ . }}</figcaption>
+{{- end }}
 </figure>
 {{- else -}}
 {{- $tag | safeHTML -}}

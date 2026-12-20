@@ -163,6 +163,9 @@ the image into a `<figure>` with that caption:
 ![Alt text](campus.png "Optional caption")
 ```
 
+Smaller, on a line of its own under the image: `{size="small"}` floats a third to the
+right, `{size="half"}` centres half the width. Both go full width on phones.
+
 The feed and `og:image` use a featured image, defaulting to the first image in the
 directory and overridable with `image:` in front matter.
 
