@@ -1,7 +1,6 @@
 ---
 title: "Sightseeing"
 layout: article
-draft: true
 ---
 
 ![Houses on the Grand Place in Brussels](grand-place.jpg "Grand Place, by Ben2, CC BY-SA 3.0, via Wikimedia Commons")
