@@ -4,7 +4,7 @@
 
 <div class="article">
     <div class="speaker-header">
-        {{ partial "remote-image.html" (dict "url" .Params.avatar "size" "320x320" "fill" true "alt" "" "class" "speaker-photo") }}
+        {{ partial "speaker-photo.html" (dict "name" .Title "code" .Params.code "avatar" .Params.avatar "size" "320x320" "class" "speaker-photo") }}
         <h1>{{ partial "title.html" . }}</h1>
     </div>
 

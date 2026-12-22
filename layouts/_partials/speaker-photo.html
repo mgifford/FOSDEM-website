@@ -1,0 +1,10 @@
+{{- /* A speaker's photo, or a coloured square with their initials, from a map with name, code, avatar, size and class */ -}}
+{{- $photo := partial "remote-image.html" (dict "url" .avatar "size" .size "fill" true "alt" "" "class" .class) -}}
+{{- if $photo -}}
+{{- $photo -}}
+{{- else -}}
+{{- $words := split (trim .name " ") " " -}}
+{{- $initials := substr (index $words 0) 0 1 -}}
+{{- if gt (len $words) 1 }}{{ $initials = printf "%s%s" $initials (substr (index $words (sub (len $words) 1)) 0 1) }}{{ end -}}
+<span class="{{ .class }} speaker-initials" style="--track-hue: {{ partial "track-hue.html" (lower .code) }}" aria-hidden="true"><span>{{ upper $initials }}</span></span>
+{{- end -}}

@@ -34,7 +34,7 @@
         {{- range . }}
         {{- $page := site.GetPage (printf "/schedule/speaker/%s" .code) }}
         <li>
-            {{ partial "remote-image.html" (dict "url" .avatar "size" "160x160" "fill" true "alt" "" "class" "speaker-avatar") }}
+            {{ partial "speaker-photo.html" (merge . (dict "size" "160x160" "class" "speaker-avatar")) }}
             {{ with $page }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ else }}{{ .name }}{{ end }}
         </li>
         {{- end }}

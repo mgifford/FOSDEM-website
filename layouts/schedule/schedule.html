@@ -3,7 +3,9 @@
 {{- $tracks := sort (where .RegularPages "Layout" "track") "Title" -}}
 {{- $main := where $tracks "Params.type" "maintrack" -}}
 {{- $devrooms := where $tracks "Params.type" "devroom" -}}
-{{- $other := where (where $tracks "Params.type" "!=" "maintrack") "Params.type" "!=" "devroom" -}}
+{{- $other := where (where (where $tracks "Params.type" "!=" "maintrack") "Params.type" "!=" "devroom") "Params.type" "!=" "keynote" -}}
+{{- $keynotes := slice -}}
+{{- range where $tracks "Params.type" "keynote" }}{{ $keynotes = $keynotes | append .Params.talks }}{{ end -}}
 {{- $groups := slice
   (dict "title" "Main tracks" "pages" $main)
   (dict "title" "Developer rooms" "pages" $devrooms)
@@ -34,6 +36,26 @@
 
     {{- if not $tracks }}
     <p>The schedule has not been published yet.</p>
+    {{- end }}
+
+    {{- with $keynotes }}
+    <h2>Keynotes</h2>
+    <ul class="speaker-talks">
+        {{- range sort . "key" }}
+        <li class="speaker-header">
+            <span class="speaker-stack">
+                {{- range .persons }}{{ partial "speaker-photo.html" (merge . (dict "size" "320x320" "class" "speaker-photo")) }}{{ end -}}
+            </span>
+            <div>
+                <h3>{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</h3>
+                {{- with .persons }}
+                <span class="speaker-talk-meta">{{ partial "speaker-links.html" . }}</span>
+                {{- end }}
+                <span class="speaker-talk-meta">{{ (time.AsTime .isodate).Format "Monday" }} {{ partial "time-range.html" . }}, {{ partial "room-link.html" . }}</span>
+            </div>
+        </li>
+        {{- end }}
+    </ul>
     {{- end }}
 
     {{- range $groups }}

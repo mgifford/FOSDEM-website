@@ -417,6 +417,45 @@
     margin-bottom: 1em;
 }
 
+.article .speaker-talks .speaker-header {
+    gap: .25em 1em;
+}
+
+.article .speaker-talks h3 {
+    margin: 0;
+    font-size: 1.05em;
+}
+
+.article .speaker-talks .speaker-photo {
+    width: 3.5em;
+    height: 3.5em;
+    box-shadow: 0 0 0 2px var(--c-bg);
+}
+
+.speaker-stack {
+    display: flex;
+    flex: none;
+}
+
+.speaker-initials {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+    font-weight: bold;
+    color: var(--c-bg);
+    background: hsl(var(--track-hue) 65% var(--track-lightness));
+}
+
+.speaker-initials span {
+    font-size: 40cqh;
+}
+
+.speaker-stack .speaker-photo + .speaker-photo {
+    margin-left: -1.2em;
+}
+
 .article .speaker-photo {
     width: 8em;
     height: 8em;
