@@ -6,7 +6,7 @@
 {{- if not (in $days .isodate) }}{{ $days = $days | append .isodate }}{{ end -}}
 {{- end -}}
 
-<div class="article article-wide">
+<div class="article">
     <h1>{{ partial "title.html" . }}</h1>
 
     <dl class="event-meta">

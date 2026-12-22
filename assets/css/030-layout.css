@@ -5,27 +5,22 @@
     justify-content: space-between;
     gap: .3em 1.5em;
     width: 100%;
-    max-width: 920px;
+    max-width: var(--w-page);
     margin-inline: auto;
-    padding: 1.25rem 3rem 1rem 1rem;
+    padding: 1.25rem max(var(--gutter), calc(var(--toggle-space) - (100vw - var(--w-page)) / 2)) 1rem var(--gutter);
     box-sizing: border-box;
     border-bottom: 1px solid var(--c-line-footer);
 }
 
-body:has(.article-wide) .site-header,
-body:has(.article-wide) .site-footer {
-    max-width: 1280px;
-}
-
 .site-header.is-home {
     justify-content: center;
-    padding-inline: 1rem;
+    padding-inline: var(--gutter);
     border-bottom: none;
 }
 
 @media (max-width: 23em) {
     .site-header.is-home {
-        padding-inline: 1rem 2.5rem;
+        padding-inline: var(--gutter) var(--toggle-space);
     }
 }
 
@@ -70,10 +65,10 @@ body:has(.article-wide) .site-footer {
     justify-content: center;
     align-items: center;
 
-    max-width: 920px;
+    max-width: var(--w-page);
     width: 100%;
     margin: 0 auto;
-    padding: clamp(1rem, calc(3 * var(--vh)), 2rem) 1rem;
+    padding: clamp(1rem, calc(3 * var(--vh)), 2rem) var(--gutter);
     box-sizing: border-box;
     text-align: center;
 }
@@ -114,9 +109,9 @@ body:has(.article-wide) .site-footer {
 .site-footer {
     margin-top: auto;
     width: 100%;
-    max-width: 920px;
+    max-width: var(--w-page);
     margin-inline: auto;
-    padding: 1.5rem 1rem 2rem;
+    padding: 1.5rem var(--gutter) 2rem;
     box-sizing: border-box;
     border-top: 1px solid var(--c-line-footer);
     text-align: center;

@@ -1,5 +1,9 @@
 :root {
     --vh: 1vh;
+    --w-page: {{ site.Params.layout.pageWidth }}px;
+    --w-text: {{ site.Params.layout.textWidth }}px;
+    --gutter: {{ site.Params.layout.gutter }};
+    --toggle-space: 3rem;
 
     --f-mono: "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 

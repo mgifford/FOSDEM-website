@@ -12,7 +12,7 @@
 {{- if not (in $days .isodate) }}{{ $days = $days | append .isodate }}{{ end -}}
 {{- end -}}
 
-<div class="article article-wide article-head">
+<div class="article article-head">
     <h1>{{ partial "title.html" . }}</h1>
 
     {{ partial "campus-map.html" (dict "building" (cond (isset site.Data.buildings .Params.building) .Params.building "")) }}
@@ -26,7 +26,7 @@
 </div>
 
 {{- if $talks }}
-<div class="article article-wide narrow-only">
+<div class="article narrow-only">
     <div class="table-scroll">
     <table class="schedule">
         <thead>
@@ -57,7 +57,7 @@
 {{- end }}
 
 {{- with .Params.empty }}
-<div class="article article-wide">
+<div class="article">
     <p>No talks scheduled yet in {{ range $i, $r := . }}{{ if $i }}{{ if eq $i (sub (len $.Params.empty) 1) }} and {{ else }}, {{ end }}{{ end }}{{ partial "room-link.html" $r }}{{ end }}.</p>
 </div>
 {{- end }}

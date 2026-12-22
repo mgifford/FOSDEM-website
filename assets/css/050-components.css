@@ -151,9 +151,9 @@
 .news,
 .location {
     width: 100%;
-    max-width: 920px;
+    max-width: var(--w-page);
     margin: 0 auto;
-    padding: 1rem 1rem clamp(1.5rem, calc(4 * var(--vh)), 3rem);
+    padding: 1rem var(--gutter) clamp(1.5rem, calc(4 * var(--vh)), 3rem);
     box-sizing: border-box;
 }
 
@@ -181,9 +181,9 @@
 
 .sponsors {
     width: 100%;
-    max-width: 920px;
+    max-width: var(--w-page);
     margin: 0 auto;
-    padding: 1rem 1rem clamp(1.5rem, calc(4 * var(--vh)), 3rem);
+    padding: 1rem var(--gutter) clamp(1.5rem, calc(4 * var(--vh)), 3rem);
     box-sizing: border-box;
 }
 
@@ -275,13 +275,16 @@
     text-decoration: underline;
 }
 
-.news-list {
+.news-list,
+.article .news-list {
     list-style: none;
     padding: 0;
     margin: clamp(.75em, calc(2 * var(--vh)), 1.5em) 0 0;
 }
 
-.news-list li {
+.news-list li,
+.article .news-list li {
+    margin: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.5em;
@@ -627,7 +630,10 @@ h1 .track-swatch {
 
 .wide-only {
     display: none;
-    padding: 0 1rem 3rem;
+    max-width: var(--w-page);
+    margin-inline: auto;
+    padding: 0 var(--gutter) 3rem;
+    box-sizing: border-box;
 }
 
 @media (min-width: 60em) {

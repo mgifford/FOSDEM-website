@@ -100,6 +100,11 @@ params:
   Year: "2027"
   YearShort: "27"
 
+  layout:
+    pageWidth: 1280
+    textWidth: 888
+    gutter: 1rem
+
   sponsors:
     logoarea: 12000
     logoareahome: 2500

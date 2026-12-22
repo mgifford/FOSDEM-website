@@ -10,7 +10,7 @@
 {{- if not (in $letters .letter) }}{{ $letters = $letters | append .letter }}{{ end -}}
 {{- end -}}
 
-<div class="article article-wide">
+<div class="article">
     <h1>{{ partial "title.html" . }}</h1>
 
     <nav class="letter-nav" aria-label="Jump to letter">
