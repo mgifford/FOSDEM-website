@@ -13,6 +13,9 @@
         <a href="{{ replaceRE "^https?://" "webcal://" .Permalink | safeURL }}">Subscribe</a>
         {{- end }}
         <a href="{{ .RelPermalink }}" download>Download</a>
+        {{- with $.page.OutputFormats.Get "calendar-schedule-xcal" }}
+        <a href="{{ .RelPermalink }}" download>xCal</a>
+        {{- end }}
     </span>
 </aside>
 {{- end -}}

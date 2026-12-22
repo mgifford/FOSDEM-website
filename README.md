@@ -221,9 +221,9 @@ Built by `content/schedule/_content.gotmpl` from `data/pretalx/schedule.json`:
 
 ```
 /schedule/                  tracks, days, speakers   + ical, xcal
-/schedule/track/<slug>/                              + calendar.ics, subscribable
-/schedule/event/<slug>/                              + calendar.ics
-/schedule/speaker/<code>/                            + calendar.ics
+/schedule/track/<slug>/                              + ../<slug>.ics, subscribable, ../<slug>.xcs
+/schedule/event/<slug>/                              + ../<slug>.ics
+/schedule/speaker/<code>/                            + ../<code>.ics
 /schedule/speakers/
 /schedule/room/<name>/
 /schedule/building/<b>/

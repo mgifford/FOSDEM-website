@@ -3,12 +3,9 @@
 {{- $prefix := cond .draft "[Draft] " "" -}}
 {{- $url := "" -}}
 {{- with site.GetPage (printf "/schedule/event/%s" $talk.slug) }}{{ $url = .Permalink }}{{ end -}}
-{{- $speakers := delimit (apply $talk.persons "index" "." "name") ", " -}}
-{{- $description := $talk.trackname -}}
-{{- with $speakers }}{{ $description = printf "%s\n%s" $description . }}{{ end -}}
-{{- $description = printf "%s\n%s" $description $url -}}
+{{- $description := partial "talk-description.html" (dict "talk" $talk "url" $url) -}}
 {{- $location := printf "%s, %s, %s" $talk.room site.Params.Venue site.Params.Location -}}
-{{- return slice
+{{- $lines := slice
     "BEGIN:VEVENT"
     (printf "UID:%s@fosdem.org" $talk.guid)
     (printf "DTSTAMP:%s" (site.Lastmod.UTC.Format "20060102T150405Z"))
@@ -16,7 +13,9 @@
     (printf "DTEND:%s" $talk.endsutc)
     (printf "SUMMARY:%s" (partial "ics-text.html" (printf "%s%s" $prefix $talk.title)))
     (printf "LOCATION:%s" (partial "ics-text.html" $location))
+    (printf "CATEGORIES:%s" (partial "ics-text.html" $talk.trackname))
     (printf "DESCRIPTION:%s" (partial "ics-text.html" $description))
     (printf "URL:%s" $url)
-    "END:VEVENT"
 -}}
+{{- with $talk.geo }}{{ $lines = $lines | append (printf "GEO:%.6f;%.6f" .lat .lon) }}{{ end -}}
+{{- return (append "END:VEVENT" $lines) -}}

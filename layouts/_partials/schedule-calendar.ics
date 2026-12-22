@@ -7,12 +7,13 @@
     (printf "PRODID:-//FOSDEM//%s//EN" site.Title)
     "CALSCALE:GREGORIAN"
     "METHOD:PUBLISH"
-    (printf "NAME:%s" (partial "ics-text.html" (printf "%s%s: %s" $prefix site.Title $page.Title)))
-    (printf "DESCRIPTION:%s" (partial "ics-text.html" .description))
     (printf "URL;VALUE=URI:%s" $page.Permalink)
     (printf "SOURCE;VALUE=URI:%s" ($page.OutputFormats.Get (.format | default "calendar-schedule")).Permalink)
-    "REFRESH-INTERVAL;VALUE=DURATION:PT12H"
 -}}
+{{- $lines = $lines | append (partial "calendar-meta.ics" (dict
+    "name" (printf "%s%s: %s" $prefix site.Title $page.Title)
+    "description" .description
+)) -}}
 {{- range .talks -}}
 {{- $lines = $lines | append (partial "talk.ics" (dict "talk" . "draft" $page.Draft)) -}}
 {{- else -}}

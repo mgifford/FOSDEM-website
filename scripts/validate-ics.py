@@ -3,7 +3,8 @@ calendar clients actually reject on. xCal (RFC 6321) gets the same event checks.
 
 Usage: validate-ics <path>...   (files, or directories searched recursively)
 
-Directories yield *.ics, plus the extensionless schedule exports ical and xcal.
+Directories yield *.ics and *.xcs, plus the extensionless schedule exports ical
+and xcal.
 """
 
 import sys
@@ -16,6 +17,7 @@ from icalendar import Calendar
 REQUIRED_CALENDAR = ("VERSION", "PRODID")
 REQUIRED_EVENT = ("UID", "DTSTAMP", "DTSTART")
 XCAL = "{urn:ietf:params:xml:ns:icalendar-2.0}"
+CALENDAR_EXTENSIONS = {"X-WR-CALNAME", "X-WR-CALDESC", "X-WR-TIMEZONE", "X-PUBLISHED-TTL"}
 
 
 def check_events(events):
@@ -85,8 +87,9 @@ def check_ics(path):
     for component in calendar.walk():
         if component.name == "VEVENT":
             continue
+        allowed = CALENDAR_EXTENSIONS if component.name == "VCALENDAR" else set()
         for key in component.keys():
-            if key.upper().startswith("X-"):
+            if key.upper().startswith("X-") and key.upper() not in allowed:
                 problems.append(f"{component.name}: non-standard property {key}")
 
     return problems
@@ -146,7 +149,12 @@ def check_xcal(path):
 def calendars(path):
     if not path.is_dir():
         return [path]
-    found = list(path.rglob("*.ics")) + list(path.rglob("ical")) + list(path.rglob("xcal"))
+    found = (
+        list(path.rglob("*.ics"))
+        + list(path.rglob("*.xcs"))
+        + list(path.rglob("ical"))
+        + list(path.rglob("xcal"))
+    )
     return sorted(p for p in found if p.is_file())
 
 
@@ -161,7 +169,8 @@ def main(argv):
 
     failed = 0
     for path in paths:
-        problems = check_xcal(path) if path.name == "xcal" else check_ics(path)
+        is_xcal = path.name == "xcal" or path.suffix == ".xcs"
+        problems = check_xcal(path) if is_xcal else check_ics(path)
         if problems:
             failed += 1
             print(f"FAIL {path}")

@@ -26,6 +26,8 @@ mediaTypes:
   application/x-schedule-xcal:
     suffixes: []
     delimiter: ""
+  application/calendar+xml:
+    suffixes: [xcs]
 
 outputFormats:
   RSS:
@@ -49,8 +51,13 @@ outputFormats:
     isPlainText: true
   calendar-schedule:
     mediaType: text/calendar
-    baseName: calendar
+    ugly: true
     isPlainText: true
+  calendar-schedule-xcal:
+    mediaType: application/calendar+xml
+    ugly: true
+    isPlainText: true
+    notAlternative: true
   schedule-ical:
     mediaType: text/x-schedule-ical
     baseName: ical

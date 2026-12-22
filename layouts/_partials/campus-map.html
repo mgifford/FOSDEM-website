@@ -4,10 +4,9 @@
 {{- $lon := 4.3817 -}}
 {{- $zoom := 16 -}}
 {{- with .building -}}
-{{- with index site.Data.buildings . -}}
-{{- $outline := index . 0 -}}
-{{- $lat = div (math.Sum (apply $outline "index" "." 0)) (len $outline) -}}
-{{- $lon = div (math.Sum (apply $outline "index" "." 1)) (len $outline) -}}
+{{- with partial "building-geo.html" . -}}
+{{- $lat = .lat -}}
+{{- $lon = .lon -}}
 {{- $zoom = 18 -}}
 {{- end -}}
 {{- end -}}

@@ -1,0 +1,6 @@
+{{- partial "schedule-calendar.xcs" (dict
+    "page" .
+    "talks" .Params.talks
+    "description" (printf "Every talk in %s at %s." .Title site.Title)
+    "format" "calendar-schedule-xcal"
+) -}}

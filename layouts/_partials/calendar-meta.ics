@@ -1,0 +1,11 @@
+{{- $name := partial "ics-text.html" .name -}}
+{{- $description := partial "ics-text.html" .description -}}
+{{- return slice
+    (printf "NAME:%s" $name)
+    (printf "X-WR-CALNAME:%s" $name)
+    (printf "DESCRIPTION:%s" $description)
+    (printf "X-WR-CALDESC:%s" $description)
+    "X-WR-TIMEZONE:Europe/Brussels"
+    "REFRESH-INTERVAL;VALUE=DURATION:PT12H"
+    "X-PUBLISHED-TTL:PT12H"
+-}}

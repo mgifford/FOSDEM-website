@@ -28,12 +28,13 @@
     (printf "PRODID:-//FOSDEM//%s//EN" .Site.Title)
     "CALSCALE:GREGORIAN"
     "METHOD:PUBLISH"
-    (printf "NAME:%s key dates" .Site.Title)
-    (printf "DESCRIPTION:Every date announced for %s." .Site.Title)
     (printf "URL;VALUE=URI:%s" .Site.Home.Permalink)
     (printf "SOURCE;VALUE=URI:%s" (.OutputFormats.Get "calendar-all").Permalink)
-    "REFRESH-INTERVAL;VALUE=DURATION:PT12H"
 -}}
+{{- $lines = $lines | append (partial "calendar-meta.ics" (dict
+    "name" (printf "%s key dates" .Site.Title)
+    "description" (printf "Every date announced for %s." .Site.Title)
+)) -}}
 {{- range sort $entries "date" -}}
 {{- $lines = $lines | append .lines -}}
 {{- end -}}

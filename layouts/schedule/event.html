@@ -9,7 +9,7 @@
         <dt>When</dt>
         <dd>{{ $date }}, {{ partial "time-range.html" .Params }}</dd>
         <dt>Room</dt>
-        <dd>{{ partial "room-link.html" .Params }}, {{ partial "building-link.html" .Params.building }}</dd>
+        <dd>{{ partial "room-link.html" .Params }}{{ with .Params.building }}, {{ partial "building-link.html" . }}{{ end }}</dd>
         <dt>Track</dt>
         <dd>{{ partial "track-link.html" (dict "track" .Params.track "name" .Params.trackname) }}</dd>
         {{- with .Params.persons }}

@@ -15,14 +15,17 @@
 {{- $rooms := dict -}}
 {{- range $schedule.conference.rooms -}}
 {{- $title := .description | default .name -}}
-{{- $lower := lower $title -}}
-{{- $building := upper (substr $title 0 1) -}}
-{{- if hasPrefix $lower "aw" }}{{ $building = "AW" }}{{ else if hasPrefix $lower "janson" }}{{ $building = "J" }}{{ end -}}
+{{- $building := "" -}}
+{{- range $key, $_ := site.Data.buildings -}}
+{{- if and (hasPrefix (upper $title) $key) (gt (len $key) (len $building)) }}{{ $building = $key }}{{ end -}}
+{{- end -}}
+{{- if not $building }}{{ warnf "schedule: room %q matches no building in data/buildings.json" $title }}{{ end -}}
 {{- $rooms = merge $rooms (dict .name (dict
   "slug" (urlize (lower .name))
   "title" $title
   "building" $building
   "capacity" .capacity
+  "geo" (partial "building-geo.html" $building)
 )) -}}
 {{- end -}}
 
@@ -54,6 +57,7 @@
   "slug" .slug
   "guid" .guid
   "title" .title
+  "abstract" (.abstract | default "")
   "track" $track.slug
   "trackname" $track.name
   "isodate" ($start.Format "2006-01-02")
@@ -67,6 +71,7 @@
   "room" $roomInfo.title
   "roomslug" $roomInfo.slug
   "building" $roomInfo.building
+  "geo" $roomInfo.geo
   "persons" $persons
   "key" (printf "%s %s" .date .room)
 -}}
@@ -104,7 +109,7 @@
   "kind" "page"
   "title" .name
   "layout" "track"
-  "outputs" $outputs
+  "outputs" ($outputs | append "calendar-schedule-xcal")
   "params" (dict
     "type" .type
     "slug" .slug
@@ -132,6 +137,7 @@
 
 {{- $byBuilding := dict -}}
 {{- range $name, $room := $rooms -}}
+{{- if not $room.building }}{{ continue }}{{ end -}}
 {{- $talks := index $byRoom $room.slug | default slice -}}
 {{- $known := index $byBuilding $room.building | default (dict "talks" slice "empty" slice) -}}
 {{- if $talks -}}

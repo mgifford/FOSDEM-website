@@ -1,0 +1,9 @@
+{{- $geo := dict -}}
+{{- with index site.Data.buildings . -}}
+{{- $outline := index . 0 -}}
+{{- $geo = dict
+  "lat" (div (math.Sum (apply $outline "index" "." 0)) (len $outline))
+  "lon" (div (math.Sum (apply $outline "index" "." 1)) (len $outline))
+-}}
+{{- end -}}
+{{- return $geo -}}
