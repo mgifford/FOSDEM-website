@@ -57,13 +57,15 @@
     {{- if eq .Section "schedule" }}
     <script>
         {
-            const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Brussels' }).replace(' ', 'T').slice(0, 16);
+            const now = Date.now();
             document.querySelectorAll('.time-range').forEach((range) => {
                 const [start, end] = range.querySelectorAll('time');
-                if (start.dateTime <= now && now < end.dateTime) range.closest('tr, details')?.classList.add('is-now');
+                if (Date.parse(start.dateTime) <= now && now < Date.parse(end.dateTime)) range.closest('tr, details')?.classList.add('is-now');
             });
         }
     </script>
+    {{- $tz := resources.Get "js/timezone.js" | minify | fingerprint }}
+    <script src="{{ $tz.RelPermalink }}" integrity="{{ $tz.Data.Integrity }}"></script>
     {{- end }}
 </body>
 

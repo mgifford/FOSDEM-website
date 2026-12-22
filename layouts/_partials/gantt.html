@@ -19,10 +19,12 @@
 {{- $rooms = sort $rooms "key" -}}
 {{- $buildings := sort (uniq (apply $rooms "index" "." "building")) -}}
 {{- $span := cond (eq $detail "talks") 2 1 -}}
+{{- $day := "" }}{{ $offset := "" -}}
+{{- with index $talks 0 }}{{ $day = .isodate }}{{ $offset = substr .startsiso 16 }}{{ end -}}
 <div class="gantt-scroll">
 <div class="gantt gantt-{{ $detail }}" style="--gantt-minutes: {{ sub $to $from }}">
     {{- range $hour := seq (div $from 60) (sub (div $to 60) 1) }}
-    <div class="gantt-hour" style="grid-row: 1; grid-column: {{ add (sub (mul $hour 60) $from) 2 }} / span 60">{{ printf "%02d:00" $hour }}</div>
+    <div class="gantt-hour" style="grid-row: 1; grid-column: {{ add (sub (mul $hour 60) $from) 2 }} / span 60"><time datetime="{{ $day }}T{{ printf "%02d:00" $hour }}{{ $offset }}">{{ printf "%02d:00" $hour }}</time></div>
     {{- end }}
     {{- $row := 2 }}
     {{- range $b := $buildings }}

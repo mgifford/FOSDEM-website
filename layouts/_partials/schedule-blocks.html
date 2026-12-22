@@ -9,9 +9,11 @@
 {{- $mine := where (where (where $talks "isodate" .isodate) "roomslug" .roomslug) "track" .track -}}
 {{- $first := "" -}}
 {{- $last := "" -}}
+{{- $firstiso := "" -}}
+{{- $lastiso := "" -}}
 {{- range $mine -}}
-{{- if or (not $first) (lt .start $first) }}{{ $first = .start }}{{ end -}}
-{{- if or (not $last) (gt .end $last) }}{{ $last = .end }}{{ end -}}
+{{- if or (not $first) (lt .start $first) }}{{ $first = .start }}{{ $firstiso = .startsiso }}{{ end -}}
+{{- if or (not $last) (gt .end $last) }}{{ $last = .end }}{{ $lastiso = .endsiso }}{{ end -}}
 {{- end -}}
 {{- $blocks = $blocks | append (dict
     "talk" .
@@ -22,6 +24,8 @@
     "track" .track
     "start" $first
     "end" $last
+    "startsiso" $firstiso
+    "endsiso" $lastiso
     "count" (len $mine)
     "key" (printf "%s %s %s" .isodate $first (lower .room))
 ) -}}
