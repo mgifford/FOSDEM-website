@@ -49,6 +49,12 @@
         All content such as talks and biographies is the sole responsibility of the speaker.
     </p>
 
+    {{- with .Site.GetPage "/privacy" }}
+    <p class="license">
+        <a href="{{ .RelPermalink }}">Privacy Policy</a>
+    </p>
+    {{- end }}
+
     <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false">
         {{ partial "icons/moon.html" "icon-moon" }}
         {{ partial "icons/sun.html" "icon-sun" }}

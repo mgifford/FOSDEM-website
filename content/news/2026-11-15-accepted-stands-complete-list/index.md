@@ -32,7 +32,7 @@ After we released a week ago the first batch of stands, we are now releasing the
 - Digital Public Goods
 - Drupal CMS: the open-source CMS, built by a global community
 - Eclipse Foundation
-- Ente Technologies Inc
+- Ente Technologies Inc + Rethink DNS
 - F-Droid
 - Fedora Project
 - FLOSSK - Free Libre Open Source Software Kosova (Sunday)
