@@ -25,6 +25,11 @@ function ok(name, condition, detail = '') {
 const eq = (name, actual, expected) => ok(name, actual === expected, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 
 const ENGINE = { name: 'axe-core', version: '4.11.4' };
+const FIXTURE_PAGES = [
+  ['', 'Home'], ['news/', 'News'], ['calendar/', 'Calendar'], ['about/', 'About'], ['faq/', 'FAQ'],
+  ['practical/', 'Practical'], ['practical/conduct/', 'Code of Conduct'], ['support/', 'Support'],
+  ['contact/', 'Contact'], ['archives/', 'Archives'],
+];
 const RULE = {
   id: 'color-contrast',
   help: 'Elements must meet minimum color contrast ratio thresholds',
@@ -64,7 +69,7 @@ function variant(slug, label, sha) {
     problem: 'Fixture problem.', steps: ['Look at the fixture.'], expectedBefore: 'Before.', expectedAfter: 'After.',
     checks: ['contrast-links'], depends: [], files_changed: 2,
     sha, full_sha: sha, before_sha: '1111111', before_full_sha: '1111111',
-    pages: [['', 'Home'], ['faq/', 'FAQ']],
+    pages: FIXTURE_PAGES,
   };
 }
 
@@ -87,6 +92,7 @@ const annotations = [
     classification: 'manual', source: { kind: 'manual', status: 'reviewed' },
     rule: { wcag: ['1.3.1'] },
     description: 'A manual finding that is independent of axe.',
+    references: [{ label: 'WAI-ARIA Authoring Practices', url: 'https://www.w3.org/WAI/ARIA/apg/' }],
     beforeTarget: { kind: 'region', selector: '.region', label: 'Region target' },
     afterTarget: { kind: 'region', selector: '.region', label: 'Region target' },
   }),
@@ -189,9 +195,9 @@ function writeFixture(root) {
     data: { event: 'fixture', sha256: '0'.repeat(64), fetched: '2026-12-28T00:00:00Z' },
     hugo: 'hugo fixture', repo: 'https://example.invalid/FOSDEM-website', public_base: 'http://127.0.0.1/',
     variants: [
-      variant('contrast-links', 'Colour contrast (fixture)', '2222222'),
-      variant('legacy', 'Legacy results (fixture)', '3333333'),
-      variant('empty', 'No annotation (fixture)', '4444444'),
+      variant('contrast-links', 'Colour contrast and link distinction (fixture comparison with a long variant name)', '2222222'),
+      variant('legacy', 'Legacy results without structured findings (fixture comparison with another long variant name)', '3333333'),
+      variant('empty', 'No annotation at all for this variant (fixture comparison with another long variant name)', '4444444'),
     ], failed: [],
   }, null, 2));
   const before = {
@@ -338,6 +344,7 @@ try {
     ok('deep link opens the issues layer', await page.locator('#show-issues').isChecked());
     ok('deep link selects the stable issue id', (await page.locator('#issue-detail').innerText()).includes('Manual observation'));
     ok('deep link selects the manual region title', (await page.locator('#issue-detail').innerText()).includes('Manual region observation'));
+    ok('supporting evidence links are rendered for a manual finding', (await page.locator('#issue-detail').innerText()).includes('WAI-ARIA Authoring Practices'));
     await context.close();
   }
 
@@ -486,13 +493,13 @@ try {
   // Narrow viewport, forced colours, reduced motion and the visible focus indicator.
   // ---------------------------------------------------------------------------------------------
   {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+    const context = await browser.newContext({ viewport: { width: 320, height: 800 }, colorScheme: 'light' });
     const page = await context.newPage();
     page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
     await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
     const overflow = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
-    ok('the viewer controls do not overflow a 390px viewport', overflow.scroll <= overflow.inner, JSON.stringify(overflow));
+    ok('the viewer controls do not overflow a 320px reflow viewport', overflow.scroll <= overflow.inner, JSON.stringify(overflow));
     ok('the issues toggle is still usable at a narrow width', await page.locator('#show-issues').isVisible());
     ok('the issue list is still usable at a narrow width', await page.locator('#issue-list .issue-jump').first().isVisible());
     await page.setViewportSize({ width: 900, height: 844 });

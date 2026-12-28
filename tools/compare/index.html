@@ -15,9 +15,10 @@
   h1 { font-size:1.25rem; margin:8px 0 } h2 { font-size:1rem; margin:0 0 4px }
   a { color:var(--accent) } :focus-visible { outline:3px solid var(--focus); outline-offset:2px }
   .controls { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:end; background:var(--panel); border-block:1px solid var(--line) }
+  .controls > div { min-width:0; max-width:100%; flex:1 1 16rem }
   fieldset { border:1px solid var(--line); margin:0; padding:4px 10px 6px } legend { font-size:.85rem; color:var(--muted); padding:0 4px }
   label { margin-right:8px } select, button { font:inherit; padding:3px 8px; color:var(--fg); background:var(--bg); border:1px solid var(--fg); border-radius:4px }
-  select { max-width:100% } button { cursor:pointer }
+  select { max-width:100% } .controls select { width:100% } button { cursor:pointer }
   .info { font-size:.95rem } .info p { margin:.25rem 0 } .badge { display:inline-block; padding:0 8px; border:1px solid var(--fg); border-radius:99px; font-size:.85rem }
   .panes { display:flex; gap:12px; padding:0 16px 12px; justify-content:center }
   .pane { flex:0 0 auto; width:var(--w, 50%); max-width:100% }
@@ -308,6 +309,22 @@
       return `<a href="${esc(info.url)}">WCAG ${esc(id)} ${esc(info.name)} (${esc(info.level)})</a>`;
     }).join(', ');
   }
+  function referencesHtml(a) {
+    const refs = Array.isArray(a.references) ? a.references : [];
+    const items = refs.map((r) => {
+      const label = typeof r === 'string' ? r : r && r.label;
+      const raw = typeof r === 'string' ? r : r && r.url;
+      if (!raw) return '';
+      let url;
+      try {
+        const parsed = new URL(raw, location.href);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+        url = parsed.href;
+      } catch { return ''; }
+      return `<li><a href="${esc(url)}">${esc(label || raw)}</a></li>`;
+    }).filter(Boolean);
+    return items.length ? `<p><strong>Supporting links:</strong></p><ul class="references">${items.join('')}</ul>` : '';
+  }
   function annotationTargets(a, side) {
     const plural = a[`${side}Targets`];
     const single = a[`${side}Target`];
@@ -359,6 +376,7 @@
     const s = a.source || {};
     const parts = [];
     if (s.kind) parts.push(String(s.kind));
+    if (s.status) parts.push(String(s.status));
     if (s.rule) parts.push(`rule ${s.rule}`);
     if (s.check) parts.push(`check ${s.check}`);
     return parts.join(' · ') || 'annotation source not recorded';
@@ -682,12 +700,14 @@
     const steps = (a.steps || []).length ? `<h4>Try it</h4><ol>${a.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : '';
     const expected = a.expectedAfter ? `<p><strong>Expected after:</strong> ${esc(a.expectedAfter)}</p>` : '';
     const wcag = wcagHtml(a);
+    const refs = referencesHtml(a);
     const warning = widthWarning(a);
     const generated = results && results.generated ? results.generated.slice(0, 10) : 'unknown';
     const checkId = (a.source && a.source.check) || (a.evidence && a.evidence.check) || '';
     box.innerHTML = `<h3>${i + 1}. ${esc(a.title || a.id)}</h3>
       <p class="note">${esc(issueType(a))} · ${esc(sourceLabel(a))}${wcag ? ` · ${wcag}` : ''}</p>
       ${a.description ? `<p>${esc(a.description)}</p>` : ''}
+      ${refs}
       <p><strong>Recorded conditions:</strong> ${esc(testedText(a))}.</p>
       <p><strong>Current view:</strong> ${esc(currentViewText())}${warning ? ` <span class="note">${esc(warning)}</span>` : ''}</p>
       <p><strong>Before evidence:</strong> ${evidenceLine(a, 'before')}</p>

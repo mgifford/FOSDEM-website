@@ -65,6 +65,13 @@ if need(annotations):
             errors.append(f"annotations.json: {label} has no before target")
         if not item.get("title"):
             errors.append(f"annotations.json: {label} has no title")
+        if item.get("classification") and item["classification"] not in (
+            "violation", "needs-review", "enhancement", "manual",
+        ):
+            errors.append(f"annotations.json: {label} has unknown classification {item['classification']}")
+        for reference in item.get("references", []):
+            if not isinstance(reference, dict) or not reference.get("label") or not reference.get("url"):
+                errors.append(f"annotations.json: {label} has an invalid reference")
 
 results = compare / "results.json"
 if need(results):

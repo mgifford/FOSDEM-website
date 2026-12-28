@@ -18,6 +18,7 @@
         "status": "reviewed"
       },
       "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "references": [{ "label": "axe color-contrast rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/color-contrast" }],
       "beforeTargets": [
         { "kind": "element", "selector": "footer .license:first-of-type", "label": "Licence paragraph" },
         { "kind": "element", "selector": "footer .license a[href*=\"creativecommons.org\"]", "label": "CC BY 4.0 link" }
@@ -49,6 +50,7 @@
         "status": "reviewed"
       },
       "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "references": [{ "label": "axe color-contrast rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/color-contrast" }],
       "beforeTarget": { "kind": "elements", "selector": ".news-list a", "label": "News list links" },
       "afterTarget": { "kind": "elements", "selector": ".news-list a", "label": "News list links" },
       "steps": [
@@ -74,6 +76,7 @@
         "status": "reviewed"
       },
       "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "references": [{ "label": "axe color-contrast rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/color-contrast" }],
       "beforeTargets": [
         { "kind": "elements", "selector": ".article > ul > li > a", "label": "FAQ contents links" }
       ],
@@ -103,6 +106,7 @@
         "status": "reviewed"
       },
       "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "references": [{ "label": "axe color-contrast rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/color-contrast" }],
       "beforeTargets": [
         { "kind": "element", "selector": ".hero-date", "label": "Date line under the logo" },
         { "kind": "element", "selector": ".logo-text span", "label": "Logo suffix" }
@@ -134,6 +138,7 @@
         "status": "reviewed"
       },
       "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "references": [{ "label": "axe color-contrast rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/color-contrast" }],
       "beforeTarget": { "kind": "element", "selector": ".topnav a[aria-current=\"page\"]", "label": "Current top-navigation link" },
       "afterTarget": { "kind": "element", "selector": ".topnav a[aria-current=\"page\"]", "label": "Current top-navigation link" },
       "steps": [
@@ -159,6 +164,7 @@
         "status": "reviewed"
       },
       "rule": { "id": "link-in-text-block", "wcag": ["1.4.1"] },
+      "references": [{ "label": "axe link-in-text-block rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/link-in-text-block" }],
       "beforeTarget": { "kind": "element", "selector": ".article > p > a", "label": "“the news feed” in-text link" },
       "afterTarget": { "kind": "element", "selector": ".article > p > a", "label": "“the news feed” in-text link" },
       "steps": [

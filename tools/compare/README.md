@@ -102,6 +102,10 @@ invalid selector, an offscreen target, unavailable results, stale results and le
 It shows the tested viewport/browser/theme separately from the current frame width and theme, and says
 when the current width has not been tested.
 
+See [ANNOTATION-REVIEW.md](ANNOTATION-REVIEW.md) for screenshots, the manual review walk-through,
+structured axe and manual examples, the Sa11y evaluation, Drupal Core Lab reuse notes and the
+unverified conditions.
+
 ### Add a finding
 
 Add an entry to `annotations.json` (schema version 1):
@@ -138,8 +142,11 @@ Add an entry to `annotations.json` (schema version 1):
 - `beforeTarget`/`afterTarget` (one) and `beforeTargets`/`afterTargets` (one or more) are both
   accepted. Give different selectors on either side if the fix changed the DOM.
 - `source.kind` can be `axe`, `manual` or another adapter name. `classification` is `violation`,
-  `needs-review`, or `enhancement`; `manual` is shown as a manual observation and needs no scanner
-  result. Never map an incomplete axe result to `violation`.
+  `needs-review`, `enhancement` or `manual`; `manual` is shown as a manual observation and needs no
+  scanner result. `source.status` is displayed with the source. Never map an incomplete axe result to
+  `violation`.
+- Optional `references` are `{ "label": "…", "url": "https://…" }` links to supporting evidence. `steps`
+  carries any interaction prerequisite; the viewer does not perform the interaction for the reviewer.
 - Add steps a person can follow and a measurable expected result. Do not copy contrast ratios from
   variant prose: the viewer shows the measured values from the matching evidence.
 
