@@ -7,6 +7,11 @@
 // test: axe only finds what a machine can decide, and passing here does not replace testing with
 // a keyboard and assistive technology.
 import AxeBuilder from '@axe-core/playwright';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+export const AXE = { name: 'axe-core', version: require('axe-core/package.json').version };
+export const VIEWPORT = { width: 1280, height: 800 };
 
 export const SCHEMES = ['light', 'dark'];
 export const PAGES = ['', 'news/', 'faq/', 'calendar/', 'about/', 'practical/', 'support/'];
@@ -21,7 +26,7 @@ export const ratio = (a, b) => {
 };
 
 async function open(browser, url, colorScheme) {
-  const context = await browser.newContext({ colorScheme, viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ colorScheme, viewport: VIEWPORT });
   const page = await context.newPage();
   const response = await page.goto(url);
   if (!response || !response.ok()) throw new Error(`${url} returned ${response && response.status()}`);
@@ -32,11 +37,54 @@ const pageBackground = (page) => page.evaluate(() => {
   const body = own(document.body);
   return body === 'rgba(0, 0, 0, 0)' ? own(document.documentElement) : body;
 });
-const done = (failures, passMsg) => ({
+const done = (failures, passMsg, extra = {}) => ({
   pass: failures.length === 0,
   summary: failures.length === 0 ? passMsg : `${failures.length} problem${failures.length === 1 ? '' : 's'}`,
   details: failures,
+  ...extra,
 });
+
+// Keep exactly what axe reported for a node. In particular `target` is left as a selector chain
+// (an array that can contain more arrays for frames and shadow roots), not flattened with join().
+// `incomplete` is stored with its own status so it is never counted as a violation.
+function axeFindings(result, scheme, path, siteTheme) {
+  const page = `/${path}`;
+  const findings = [];
+  for (const status of ['violation', 'incomplete']) {
+    for (const v of result[status === 'violation' ? 'violations' : 'incomplete'] || []) {
+      v.nodes.forEach((node, index) => {
+        const checks = ['any', 'all', 'none'].flatMap((kind) =>
+          (node[kind] || []).map((c) => ({ kind, id: c.id, message: c.message, data: c.data || null })));
+        const observed = Object.assign({}, ...checks.map((c) => c.data || {}));
+        findings.push({
+          id: `axe:${v.id}:${scheme}:${page}:${status}:${index}`,
+          source: 'automated',
+          status,
+          engine: AXE,
+          rule: {
+            id: v.id,
+            help: v.help,
+            description: v.description,
+            helpUrl: v.helpUrl,
+            tags: v.tags,
+            wcagTags: (v.tags || []).filter((t) => /^wcag\d+$/.test(t)),
+          },
+          impact: node.impact || v.impact || null,
+          page,
+          theme: scheme,
+          siteTheme,
+          viewport: VIEWPORT,
+          target: node.target,
+          html: node.html,
+          message: node.failureSummary || v.help || '',
+          observed,
+          checks,
+        });
+      });
+    }
+  }
+  return findings;
+}
 
 export const checks = {
   // axe colour-contrast and link-in-text-block (links told apart from text by more than colour).
@@ -44,18 +92,27 @@ export const checks = {
     title: 'axe: no colour-contrast or link-in-text-block violations',
     async run(browser, base) {
       const failures = [];
+      const findings = [];
       for (const scheme of SCHEMES) {
         const { page, close } = await open(browser, base, scheme);
         for (const path of PAGES) {
           await page.goto(base + path);
           const result = await new AxeBuilder({ page }).withRules(['color-contrast', 'link-in-text-block']).analyze();
+          const siteTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+          findings.push(...axeFindings(result, scheme, path, siteTheme));
           for (const v of result.violations) {
             failures.push(`${scheme} /${path}: ${v.id} on ${v.nodes.length} element${v.nodes.length === 1 ? '' : 's'}`);
           }
         }
         await close();
       }
-      return done(failures, `0 violations on ${PAGES.length} pages in light and dark`);
+      const reviewCount = findings.filter((f) => f.status === 'incomplete').length;
+      return done(failures, `0 violations on ${PAGES.length} pages in light and dark`, {
+        engine: AXE,
+        viewport: VIEWPORT,
+        findings,
+        reviewCount,
+      });
     },
   },
 

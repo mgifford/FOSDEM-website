@@ -42,7 +42,9 @@ async function run(browser, id, url) {
 try {
   const data = JSON.parse(fs.readFileSync(path.join(outDir, 'variants.json'), 'utf8'));
   if (!base) await startServer(data.public_base || 'http://127.0.0.1/');
-  const browser = await chromium.launch();
+  // CHROMIUM_PATH is an optional local escape hatch (for example the system Chrome when the
+  // pinned Playwright browser cannot be downloaded). CI uses the Playwright-installed Chromium.
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const beforeCache = new Map();
   const results = {};
   let ok = true;
@@ -64,10 +66,15 @@ try {
         if (!beforeCache.has(ckey)) beforeCache.set(ckey, await run(browser, id, `${base}before/${data.upstream.sha}/`));
         current = beforeCache.get(ckey);
       }
+      // Attach the exact snapshot each result describes. The viewer uses it to detect results that
+      // were left over from an earlier build instead of showing them as current evidence.
+      const beforeResult = { ...before, snapshot: v.before_full_sha };
+      const afterResult = { ...after, snapshot: v.full_sha };
+      const currentResult = current ? { ...current, snapshot: data.upstream.full_sha } : null;
       // An errored run is never a pass or a fail: it is reported as UNKNOWN and fails the build.
       const good = !before.errored && !after.errored && before.pass === false && after.pass === true
         && (!current || !current.errored);
-      entries.push({ id, title: checks[id].title, before, after, ...(current ? { current } : {}), ok: good });
+      entries.push({ id, title: checks[id].title, before: beforeResult, after: afterResult, ...(currentResult ? { current: currentResult } : {}), ok: good });
       const mark = good ? 'ok  ' : 'FAIL';
       console.log(`${mark} ${v.slug} / ${id}: before ${before.pass ? 'passes' : 'fails'} (${before.summary}); after ${after.pass ? 'passes' : 'fails'} (${after.summary})`);
       if (current) console.log(`     current upstream main ${data.upstream.sha}: ${current.pass ? 'passes' : 'fails'} (${current.summary})`);
@@ -81,10 +88,20 @@ try {
     results[v.slug] = { ok: entries.length > 0 && entries.every((e) => e.ok), checks: entries };
   }
 
+  const engines = new Map();
+  for (const rec of Object.values(results)) {
+    for (const check of rec.checks) {
+      for (const side of ['before', 'after', 'current']) {
+        const engine = check[side] && check[side].engine;
+        if (engine) engines.set(engine.name, engine.version);
+      }
+    }
+  }
   const output = {
     ok,
     generated: new Date().toISOString(),
     browser: `Chromium ${browser.version()}`,
+    engines: [...engines].map(([name, version]) => ({ name, version })),
     note: 'Recorded at build time with narrow mechanical checks. Not a WCAG conformance test.',
     results,
   };

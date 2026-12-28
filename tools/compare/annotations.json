@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "about": "Reviewed pilot annotations for the contrast-links comparison. They locate representative elements; they are not a conformance audit and they do not replace the recorded axe results in results.json. Selectors were checked against the built before and after snapshots in both themes.",
+  "annotations": [
+    {
+      "id": "contrast-footer-license",
+      "variants": ["contrast-links", "all"],
+      "pages": ["*"],
+      "conditions": { "siteTheme": "light" },
+      "classification": "violation",
+      "priority": 10,
+      "title": "Footer licence text and CC BY 4.0 link",
+      "description": "In the light theme the grey licence paragraph and its blue CC BY 4.0 link are too faint against the white footer. axe records both the paragraph and the link as colour-contrast violations on every scanned page.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "color-contrast",
+        "status": "reviewed"
+      },
+      "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "beforeTargets": [
+        { "kind": "element", "selector": "footer .license:first-of-type", "label": "Licence paragraph" },
+        { "kind": "element", "selector": "footer .license a[href*=\"creativecommons.org\"]", "label": "CC BY 4.0 link" }
+      ],
+      "afterTargets": [
+        { "kind": "element", "selector": "footer .license:first-of-type", "label": "Licence paragraph" },
+        { "kind": "element", "selector": "footer .license a[href*=\"creativecommons.org\"]", "label": "CC BY 4.0 link" }
+      ],
+      "steps": [
+        "Choose Light in the Site theme control.",
+        "Look at the licence paragraph in the footer of the Before frame and at its CC BY 4.0 link.",
+        "Compare the same footer text in After: the text and link are darker."
+      ],
+      "expectedAfter": "The licence paragraph and the CC BY 4.0 link meet the applicable text contrast threshold; the contrast-links check records no color-contrast violation for this page in the light theme."
+    },
+    {
+      "id": "contrast-news-list-links",
+      "variants": ["contrast-links", "all"],
+      "pages": ["news/"],
+      "conditions": { "siteTheme": "light" },
+      "classification": "violation",
+      "priority": 20,
+      "title": "News list link colour",
+      "description": "The headline links in the news list use a blue that axe records below the normal-text contrast threshold in the light theme. Every link in the list has the same measured problem.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "color-contrast",
+        "status": "reviewed"
+      },
+      "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "beforeTarget": { "kind": "elements", "selector": ".news-list a", "label": "News list links" },
+      "afterTarget": { "kind": "elements", "selector": ".news-list a", "label": "News list links" },
+      "steps": [
+        "Choose Light and open the News page in both frames.",
+        "Look at the headline links in the news list at the top of the page.",
+        "Compare the same links in After: the link blue is darker."
+      ],
+      "expectedAfter": "The news list links meet the text contrast threshold; the contrast-links check records no color-contrast violation for this page in the light theme."
+    },
+    {
+      "id": "contrast-faq-contents-links",
+      "variants": ["contrast-links", "all"],
+      "pages": ["faq/"],
+      "conditions": { "siteTheme": "light" },
+      "classification": "violation",
+      "priority": 30,
+      "title": "FAQ contents links",
+      "description": "The four links in the FAQ contents list use the same light-theme link blue that axe records below the normal-text contrast threshold. These are links inside the page, not the site navigation.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "color-contrast",
+        "status": "reviewed"
+      },
+      "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "beforeTargets": [
+        { "kind": "elements", "selector": ".article > ul > li > a", "label": "FAQ contents links" }
+      ],
+      "afterTargets": [
+        { "kind": "elements", "selector": ".article > ul > li > a", "label": "FAQ contents links" }
+      ],
+      "steps": [
+        "Choose Light and open the FAQ page in both frames.",
+        "Look at the four links in the contents list at the top of the article (CFP, Visiting and Videos, Registration, FOSDEM in General).",
+        "Compare them in After: the link blue is darker."
+      ],
+      "expectedAfter": "The FAQ contents links meet the text contrast threshold; the contrast-links check records no color-contrast violation for this page in the light theme."
+    },
+    {
+      "id": "contrast-dark-brand-text",
+      "variants": ["contrast-links", "all"],
+      "pages": [""],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 40,
+      "title": "Home page date line and logo suffix",
+      "description": "In the dark theme the date line under the logo and the small suffix on the FOSDEM wordmark use the brand purple, which axe records as too low-contrast against the dark background.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "color-contrast",
+        "status": "reviewed"
+      },
+      "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "beforeTargets": [
+        { "kind": "element", "selector": ".hero-date", "label": "Date line under the logo" },
+        { "kind": "element", "selector": ".logo-text span", "label": "Logo suffix" }
+      ],
+      "afterTargets": [
+        { "kind": "element", "selector": ".hero-date", "label": "Date line under the logo" },
+        { "kind": "element", "selector": ".logo-text span", "label": "Logo suffix" }
+      ],
+      "steps": [
+        "Choose Dark and open the Home page in both frames.",
+        "Look at the date line under the logo and the small “’27” suffix on the FOSDEM wordmark.",
+        "Compare them in After: both are a lighter colour."
+      ],
+      "expectedAfter": "The date line and logo suffix meet their applicable contrast thresholds in the dark theme; the contrast-links check records no color-contrast violation for the Home page in the dark theme."
+    },
+    {
+      "id": "contrast-dark-active-nav",
+      "variants": ["contrast-links", "all"],
+      "pages": ["news/", "practical/", "support/"],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 50,
+      "title": "Current top-navigation link in dark theme",
+      "description": "On these pages the top-navigation link for the page you are on uses the brand purple in the dark theme. axe records it as too low-contrast against the dark header. On other pages no top-navigation item is marked as current, so there is nothing to highlight here.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "color-contrast",
+        "status": "reviewed"
+      },
+      "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "beforeTarget": { "kind": "element", "selector": ".topnav a[aria-current=\"page\"]", "label": "Current top-navigation link" },
+      "afterTarget": { "kind": "element", "selector": ".topnav a[aria-current=\"page\"]", "label": "Current top-navigation link" },
+      "steps": [
+        "Choose Dark and open News, Practical or Support in both frames.",
+        "Look at the current page’s link in the top navigation (it uses the same purple as the brand colour).",
+        "Compare it in After: the current link is a lighter pink."
+      ],
+      "expectedAfter": "The current top-navigation link meets the text contrast threshold in the dark theme; the contrast-links check records no color-contrast violation for these pages in the dark theme."
+    },
+    {
+      "id": "link-distinction-calendar",
+      "variants": ["contrast-links", "all"],
+      "pages": ["calendar/"],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 60,
+      "title": "Calendar in-text link relies on colour",
+      "description": "In the dark theme, the “the news feed” link inside the Calendar page paragraph is distinguished from the surrounding text only by its colour. axe's link-in-text-block rule records both the low colour contrast with surrounding text and the missing underline.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "link-in-text-block",
+        "status": "reviewed"
+      },
+      "rule": { "id": "link-in-text-block", "wcag": ["1.4.1"] },
+      "beforeTarget": { "kind": "element", "selector": ".article > p > a", "label": "“the news feed” in-text link" },
+      "afterTarget": { "kind": "element", "selector": ".article > p > a", "label": "“the news feed” in-text link" },
+      "steps": [
+        "Choose Dark and open the Calendar page in both frames.",
+        "Find the paragraph with the “the news feed” link.",
+        "Before: the link is blue and not underlined. After: the link is underlined and its hover state changes.",
+        "Read the recorded method note: this is the link-in-text-block rule, not a test of every link on the page."
+      ],
+      "expectedAfter": "In-text links are underlined in the dark theme, so they do not rely on colour alone; the link-in-text-block rule records no violation for this page."
+    }
+  ]
+}

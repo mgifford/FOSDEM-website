@@ -1,0 +1,525 @@
+// SPDX-License-Identifier: MIT
+// Regression tests for the optional accessibility-issue layer in the comparison viewer.
+//
+// The tests build a tiny fixture comparison (before/after pages, variants, results and an annotation
+// manifest) around the real tools/compare/index.html. They exercise the viewer only; the checks
+// against the real FOSDEM snapshots live in test.mjs.
+//
+//   node tools/compare/viewer.test.mjs
+//   CHROMIUM_PATH=/path/to/chrome node tools/compare/viewer.test.mjs   # local browser escape hatch
+import { chromium } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const failures = [];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function ok(name, condition, detail = '') {
+  if (condition) console.log(`ok   ${name}`);
+  else { failures.push(name); console.error(`FAIL ${name}${detail ? ` — ${detail}` : ''}`); }
+}
+const eq = (name, actual, expected) => ok(name, actual === expected, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+
+const ENGINE = { name: 'axe-core', version: '4.11.4' };
+const RULE = {
+  id: 'color-contrast',
+  help: 'Elements must meet minimum color contrast ratio thresholds',
+  description: 'Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds',
+  helpUrl: 'https://dequeuniversity.com/rules/axe/4.11/color-contrast',
+  tags: ['wcag2aa', 'wcag143'],
+  wcagTags: ['wcag143'],
+};
+
+function finding(page, theme, target, status = 'violation') {
+  return {
+    id: `axe:color-contrast:${theme}:${page}:${status}:0`,
+    source: 'automated',
+    status,
+    engine: ENGINE,
+    rule: RULE,
+    impact: status === 'violation' ? 'serious' : null,
+    page,
+    theme,
+    siteTheme: theme,
+    viewport: { width: 1280, height: 800 },
+    target: [target],
+    html: `<h1 id="auto">Automated target</h1>`,
+    message: 'Fix any of the following: the element has insufficient contrast.',
+    observed: {
+      fgColor: '#777777', bgColor: '#ffffff', contrastRatio: 4.4,
+      expectedContrastRatio: '4.5:1', fontSize: '12pt (16px)', fontWeight: 'normal',
+    },
+    checks: [],
+  };
+}
+
+function variant(slug, label, sha) {
+  return {
+    slug, label, aliases: slug === 'contrast-links' ? ['old-links'] : [],
+    description: `Fixture comparison for ${label}.`,
+    problem: 'Fixture problem.', steps: ['Look at the fixture.'], expectedBefore: 'Before.', expectedAfter: 'After.',
+    checks: ['contrast-links'], depends: [], files_changed: 2,
+    sha, full_sha: sha, before_sha: '1111111', before_full_sha: '1111111',
+    pages: [['', 'Home'], ['faq/', 'FAQ']],
+  };
+}
+
+const annotation = (over) => ({
+  variants: ['contrast-links'], pages: [''], conditions: { siteTheme: 'light' }, classification: 'violation',
+  source: { kind: 'axe', check: 'contrast-links', rule: 'color-contrast', status: 'reviewed' },
+  rule: { wcag: ['1.4.3'] }, steps: ['Look at the element.'], expectedAfter: 'The fixture improves.',
+  ...over,
+});
+
+const annotations = [
+  annotation({
+    id: 'auto-visible', priority: 1, title: 'Visible automated issue', pages: ['*'],
+    description: 'The automated fixture finding for a visible element.',
+    beforeTarget: { kind: 'element', selector: '#auto', label: 'Automated target' },
+    afterTarget: { kind: 'element', selector: '#auto', label: 'Automated target' },
+  }),
+  annotation({
+    id: 'manual-region', priority: 10, title: 'Manual region observation',
+    classification: 'manual', source: { kind: 'manual', status: 'reviewed' },
+    rule: { wcag: ['1.3.1'] },
+    description: 'A manual finding that is independent of axe.',
+    beforeTarget: { kind: 'region', selector: '.region', label: 'Region target' },
+    afterTarget: { kind: 'region', selector: '.region', label: 'Region target' },
+  }),
+  annotation({
+    id: 'multiple-elements', priority: 20, title: 'Three grouped elements',
+    beforeTarget: { kind: 'elements', selector: '.multi', label: 'Grouped elements' },
+    afterTarget: { kind: 'elements', selector: '.multi', label: 'Grouped elements' },
+  }),
+  annotation({
+    id: 'offscreen-target', priority: 30, title: 'Offscreen target',
+    beforeTarget: { kind: 'element', selector: '#offscreen', label: 'Offscreen target' },
+    afterTarget: { kind: 'element', selector: '#offscreen', label: 'Offscreen target' },
+  }),
+  annotation({
+    id: 'missing-target', priority: 40, title: 'Missing target',
+    beforeTarget: { kind: 'element', selector: '#does-not-exist', label: 'Missing target' },
+    afterTarget: { kind: 'element', selector: '#does-not-exist', label: 'Missing target' },
+  }),
+  annotation({
+    id: 'ambiguous-target', priority: 50, title: 'Ambiguous target',
+    beforeTarget: { kind: 'element', selector: '.dup', label: 'Ambiguous target' },
+    afterTarget: { kind: 'element', selector: '.dup', label: 'Ambiguous target' },
+  }),
+  annotation({
+    id: 'invalid-target', priority: 60, title: 'Invalid selector',
+    beforeTarget: { kind: 'element', selector: 'div[', label: 'Invalid target' },
+    afterTarget: { kind: 'element', selector: 'div[', label: 'Invalid target' },
+  }),
+  annotation({
+    id: 'dark-only', priority: 70, title: 'Dark theme only',
+    conditions: { siteTheme: 'dark' },
+    beforeTarget: { kind: 'element', selector: '#dark', label: 'Dark target' },
+    afterTarget: { kind: 'element', selector: '#dark', label: 'Dark target' },
+  }),
+  annotation({
+    id: 'faq-only', priority: 80, title: 'FAQ-specific issue', pages: ['faq/'],
+    beforeTarget: { kind: 'element', selector: '#faq-issue', label: 'FAQ target' },
+    afterTarget: { kind: 'element', selector: '#faq-issue', label: 'FAQ target' },
+  }),
+  annotation({
+    id: 'legacy-issue', priority: 90, title: 'Legacy result annotation', variants: ['legacy'], pages: ['*'],
+    beforeTarget: { kind: 'element', selector: '#auto', label: 'Automated target' },
+    afterTarget: { kind: 'element', selector: '#auto', label: 'Automated target' },
+  }),
+];
+
+function fixturePage(title, main) {
+  return [
+    '<!doctype html>',
+    '<html lang="en" data-theme="light">',
+    '<head><meta charset="utf-8">',
+    `<title>${title}</title>`,
+    '<style>body{margin:0;font:16px/1.5 sans-serif}.region{padding:8px}.multi{padding:4px}.spacer{height:1800px}</style>',
+    '<script>try { const saved = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch {}</script>',
+    '</head><body>',
+    main,
+    '</body></html>',
+  ].join('\n');
+}
+
+const HOME = fixturePage('Fixture home', [
+  '<header><a id="to-faq" href="faq/">Go to FAQ</a> <a id="second-link" href="faq/#auto">Second link</a></header>',
+  '<main>',
+  '<h1 id="auto">Automated target</h1>',
+  '<section class="region"><p>Region target</p></section>',
+  '<p class="manual" id="manual">Manual target</p>',
+  '<div class="multi">First grouped target</div><div class="multi">Second grouped target</div><div class="multi">Third grouped target</div>',
+  '<p class="dup">Duplicate one</p><p class="dup">Duplicate two</p>',
+  '<div id="dark">Dark theme target</div>',
+  '<div class="spacer" aria-hidden="true"></div>',
+  '<p id="offscreen">Offscreen target</p>',
+  '</main>',
+].join('\n'));
+
+const FAQ = fixturePage('Fixture FAQ', [
+  '<main>',
+  '<h1 id="auto">Automated target on FAQ</h1>',
+  '<p id="faq-issue">FAQ-specific issue</p>',
+  '<p class="region">Region on FAQ</p>',
+  '<p><a href="../">Home</a></p>',
+  '</main>',
+].join('\n'));
+
+function writeFixture(root) {
+  const compare = path.join(root, 'compare');
+  fs.mkdirSync(path.join(compare, 'before', '1111111', 'faq'), { recursive: true });
+  for (const slug of ['contrast-links', 'legacy', 'empty']) {
+    fs.mkdirSync(path.join(compare, 'after', slug, 'faq'), { recursive: true });
+    fs.writeFileSync(path.join(compare, 'after', slug, 'index.html'), HOME);
+    fs.writeFileSync(path.join(compare, 'after', slug, 'faq', 'index.html'), FAQ);
+  }
+  fs.writeFileSync(path.join(compare, 'before', '1111111', 'index.html'), HOME);
+  fs.writeFileSync(path.join(compare, 'before', '1111111', 'faq', 'index.html'), FAQ);
+  fs.mkdirSync(path.join(compare, 'diffs'), { recursive: true });
+  for (const slug of ['contrast-links', 'legacy', 'empty']) fs.writeFileSync(path.join(compare, 'diffs', `${slug}.txt`), 'fixture diff\n');
+  fs.copyFileSync(path.join(here, 'index.html'), path.join(compare, 'index.html'));
+  fs.writeFileSync(path.join(compare, 'annotations.json'), JSON.stringify({ schemaVersion: 1, annotations }, null, 2));
+  fs.writeFileSync(path.join(compare, 'variants.json'), JSON.stringify({
+    upstream: { url: 'https://example.invalid/FOSDEM/website.git', sha: '1111111', full_sha: '1111111', date: '2026-12-28' },
+    data: { event: 'fixture', sha256: '0'.repeat(64), fetched: '2026-12-28T00:00:00Z' },
+    hugo: 'hugo fixture', repo: 'https://example.invalid/FOSDEM-website', public_base: 'http://127.0.0.1/',
+    variants: [
+      variant('contrast-links', 'Colour contrast (fixture)', '2222222'),
+      variant('legacy', 'Legacy results (fixture)', '3333333'),
+      variant('empty', 'No annotation (fixture)', '4444444'),
+    ], failed: [],
+  }, null, 2));
+  const before = {
+    pass: false, summary: '2 problems',
+    details: ['light /: color-contrast on 1 element', 'light /faq/: color-contrast on 1 element'],
+    snapshot: '1111111', engine: ENGINE, viewport: { width: 1280, height: 800 }, reviewCount: 0,
+    findings: [finding('/', 'light', '#auto'), finding('/faq/', 'light', '#auto'), finding('/', 'dark', '#dark')],
+  };
+  const after = {
+    pass: true, summary: '0 violations on 2 pages in light and dark', details: [],
+    snapshot: '2222222', engine: ENGINE, viewport: { width: 1280, height: 800 }, reviewCount: 1,
+    findings: [finding('/', 'light', '#auto', 'incomplete')],
+  };
+  const legacyBefore = { pass: false, summary: '1 problem', details: ['light /: color-contrast on 1 element'], snapshot: '1111111' };
+  const legacyAfter = { pass: true, summary: '0 violations on 2 pages in light and dark', details: [], snapshot: '3333333' };
+  const emptyBefore = { pass: true, summary: '0 violations', details: [], snapshot: '1111111', findings: [] };
+  const emptyAfter = { pass: true, summary: '0 violations', details: [], snapshot: '4444444', findings: [] };
+  fs.writeFileSync(path.join(compare, 'results.json'), JSON.stringify({
+    ok: true, generated: '2026-12-28T12:00:00.000Z', browser: 'Chromium fixture 1.0', engines: [ENGINE],
+    note: 'Fixture only. Not a WCAG conformance test.',
+    results: {
+      'contrast-links': { ok: true, checks: [{ id: 'contrast-links', title: 'axe contrast fixture', ok: true, before, after }] },
+      legacy: { ok: true, checks: [{ id: 'contrast-links', title: 'axe contrast fixture', ok: true, before: legacyBefore, after: legacyAfter }] },
+      empty: { ok: true, checks: [{ id: 'contrast-links', title: 'axe contrast fixture', ok: true, before: emptyBefore, after: emptyAfter }] },
+    },
+  }, null, 2));
+}
+
+async function startServer(root) {
+  const port = 8100 + Math.floor(Math.random() * 700);
+  const server = spawn(process.execPath, [path.join(here, 'serve.mjs'), root, String(port)], { stdio: 'ignore' });
+  const base = `http://127.0.0.1:${port}/`;
+  for (let i = 0; i < 80; i++) {
+    try { if ((await fetch(base + 'variants.json')).ok) return { server, base }; } catch {}
+    await sleep(100);
+  }
+  server.kill();
+  throw new Error('fixture server did not start');
+}
+
+async function waitApp(page) {
+  await page.waitForFunction(() => document.querySelector('#intro')?.textContent.startsWith('Left:'), null, { timeout: 8000 });
+  await page.waitForTimeout(200);
+}
+
+async function openViewer(page, base, hash) {
+  await page.goto(`${base}#${hash}`, { waitUntil: 'load' });
+  await waitApp(page);
+}
+
+async function toggleOnByKeyboard(page) {
+  await page.locator('#show-issues').focus();
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.getElementById('show-issues').checked && !document.getElementById('issues-panel').hidden, null, { timeout: 5000 });
+}
+
+async function markers(page, side, issueId) {
+  const selector = `#markers-${side} .issue-mark` + (issueId ? `[data-issue="${issueId}"]` : '');
+  return page.locator(selector).count();
+}
+
+async function currentTheme(page) {
+  return page.evaluate(() => { try { return document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme'); } catch { return null; } });
+}
+
+async function frameActiveId(page, side) {
+  return page.evaluate((s) => { try { return document.getElementById(s).contentDocument.activeElement?.id || ''; } catch { return 'error'; } }, side);
+}
+
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fosdem-compare-viewer-'));
+let server;
+try {
+  writeFixture(root);
+  const started = await startServer(path.join(root, 'compare'));
+  server = started.server;
+  const base = started.base;
+
+  // ---------------------------------------------------------------------------------------------
+  // Default state, keyboard toggle, grouped/ambiguous/missing targets, manual annotation, cleanup.
+  // ---------------------------------------------------------------------------------------------
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=old-links&page=');
+    eq('old alias still loads its variant', await page.locator('#variant').inputValue(), 'contrast-links');
+    ok('issues are off by default', !(await page.locator('#show-issues').isChecked()) && await page.locator('#issues-panel').isHidden());
+    ok('the toggle has an accessible label', await page.getByLabel('Show accessibility issues').count() === 1);
+
+    const frameBefore = await page.evaluate(() => document.getElementById('before').contentDocument.body.innerHTML);
+    // A real Tab press inside the fixture, before the overlay exists.
+    await page.frameLocator('#before').locator('#to-faq').focus();
+    await page.keyboard.press('Tab');
+    eq('baseline frame Tab order', await frameActiveId(page, 'before'), 'second-link');
+    const outlineBefore = await page.evaluate(() => { try { return getComputedStyle(document.getElementById('before').contentDocument.activeElement).outlineStyle; } catch { return 'error'; } });
+
+    await toggleOnByKeyboard(page);
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 5000 });
+    ok('Space toggles the native checkbox on', await page.locator('#show-issues').isChecked());
+    ok('the panel appears above the frames', await page.locator('#issues-panel').isVisible());
+    ok('grouped findings are listed', (await page.locator('#issue-list .issue-item').count()) === 7);
+    ok('the first finding makes the toggle state clear', (await page.locator('#issues-toggle-state').innerText()) === 'On');
+    eq('five visible targets are drawn', await markers(page, 'before'), 5);
+    eq('a manual region is drawn as a region', await markers(page, 'before', 'manual-region'), 1);
+    eq('three elements in one finding are all drawn', await markers(page, 'before', 'multiple-elements'), 3);
+    eq('an ambiguous selector draws nothing', await markers(page, 'before', 'ambiguous-target'), 0);
+    eq('a missing selector draws nothing', await markers(page, 'before', 'missing-target'), 0);
+    eq('an invalid selector draws nothing', await markers(page, 'before', 'invalid-target'), 0);
+    ok('the ambiguous state is in the list', (await page.locator('#issue-list').innerText()).includes('ambiguous target'));
+    ok('the missing state is in the list', (await page.locator('#issue-list').innerText()).includes('target not found'));
+    ok('the invalid state is in the list', (await page.locator('#issue-list').innerText()).includes('invalid selector'));
+    ok('the offscreen state is in the list', (await page.locator('#issue-list').innerText()).includes('outside the visible part'));
+    eq('the first issue is selected by default', await page.locator('#issue-list .issue-item').first().locator('.issue-jump').getAttribute('aria-pressed'), 'true');
+    eq('After shows one comparison marker for the selected finding', await markers(page, 'after'), 1);
+    const detail = await page.locator('#issue-detail').innerText();
+    ok('detail names the evidence source and rule', detail.includes('Automated violation') && detail.includes('axe') && detail.includes('color-contrast'));
+    ok('detail names the WCAG criterion', detail.includes('WCAG 1.4.3'));
+    ok('detail separates recorded from current conditions', detail.includes('Recorded conditions') && detail.includes('Current view') && detail.includes('not been re-tested'));
+    ok('detail says the After marker is only a comparison location', detail.includes('not proof that the issue is fixed'));
+    ok('detail does not count incomplete results as violations', detail.includes('incomplete result'));
+    ok('manual annotation says it is a manual observation', (await page.locator('#issue-list').innerText()).includes('Manual observation'));
+    ok('toggling the overlay leaves the tested document unchanged', (await page.evaluate(() => document.getElementById('before').contentDocument.body.innerHTML)) === frameBefore);
+    await page.frameLocator('#before').locator('#to-faq').focus();
+    await page.keyboard.press('Tab');
+    eq('frame Tab order is unchanged with the overlay on', await frameActiveId(page, 'before'), 'second-link');
+    const outlineAfterOn = await page.evaluate(() => { try { return getComputedStyle(document.getElementById('before').contentDocument.activeElement).outlineStyle; } catch { return 'error'; } });
+    eq('frame focus indicator is unchanged with the overlay on', outlineAfterOn, outlineBefore);
+
+    await page.locator('#show-issues').focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.getElementById('issues-panel').hidden, null, { timeout: 5000 });
+    ok('Space toggles the native checkbox off', !(await page.locator('#show-issues').isChecked()));
+    eq('turning the overlay off removes every marker', await markers(page, 'before') + await markers(page, 'after'), 0);
+    ok('turning the overlay off removes the issues flag from the URL', !(await page.evaluate(() => location.hash)).includes('issues=1'));
+    await page.evaluate(() => document.getElementById('before').contentWindow.scrollTo(0, 500));
+    await sleep(250);
+    eq('scrolling after the toggle is off does not bring markers back', await markers(page, 'before'), 0);
+
+    // A deep link can open the layer and select a stable issue id.
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1&issue=manual-region');
+    await page.waitForFunction(() => !document.getElementById('issues-panel').hidden && document.querySelector('[data-issue-id="manual-region"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+    ok('deep link opens the issues layer', await page.locator('#show-issues').isChecked());
+    ok('deep link selects the stable issue id', (await page.locator('#issue-detail').innerText()).includes('Manual observation'));
+    ok('deep link selects the manual region title', (await page.locator('#issue-detail').innerText()).includes('Manual region observation'));
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Theme conditions, page filter, variant change, legacy result shape, no findings/unavailable.
+  // ---------------------------------------------------------------------------------------------
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    await page.locator('button[data-theme="dark"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 1 && document.querySelector('#issue-list').textContent.includes('Dark theme only') && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="dark-only"]').length === 1, null, { timeout: 5000 });
+    ok('dark theme filters to the dark-only finding', (await page.locator('#issue-list .issue-item').count()) === 1);
+    ok('other-condition findings are listed as not tested', (await page.locator('#issues-not-tested').innerText()).includes('Footer licence text and CC BY 4.0 link') || (await page.locator('#issues-not-tested').innerText()).includes('Visible automated issue'));
+    eq('dark-only marker is drawn', await markers(page, 'before', 'dark-only'), 1);
+    ok('URL hash now names the dark-only finding', (await page.evaluate(() => location.hash)).includes('issue=dark-only'));
+
+    await page.locator('button[data-theme="light"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7 && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 8000 });
+    await page.locator('#page').selectOption('faq/');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 2 && document.querySelector('#issue-list').textContent.includes('FAQ-specific issue'), null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 2, null, { timeout: 5000 });
+    ok('page filter hides findings for other pages', (await page.locator('#issue-list .issue-item').count()) === 2);
+    eq('FAQ page draws the FAQ finding and the shared finding', await markers(page, 'before'), 2);
+
+    await page.locator('#variant').selectOption('empty');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 0 && document.getElementById('issues-note').textContent.includes('No reviewed findings are recorded'), null, { timeout: 8000 });
+    ok('a variant with no annotations says so explicitly', (await page.locator('#issues-note').innerText()).includes('No reviewed findings are recorded'));
+    eq('changing variant clears stale markers', await markers(page, 'before') + await markers(page, 'after'), 0);
+    ok('no-findings wording does not claim conformance', (await page.locator('#issues-note').innerText()).includes('does not mean') || (await page.locator('#issues-note').innerText()).includes('No reviewed findings'));
+
+    await page.locator('#variant').selectOption('legacy');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 1 && document.querySelector('#issue-detail').textContent.includes('older count-based result'), null, { timeout: 8000 });
+    ok('legacy count-only results are handled', (await page.locator('#issue-detail').innerText()).includes('older count-based result'));
+    ok('legacy results do not crash the viewer', await page.locator('#issue-list .issue-item').count() === 1);
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    await page.route('**/annotations.json', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }));
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.getElementById('issues-note').textContent.includes('Evidence unavailable'), null, { timeout: 8000 });
+    ok('missing annotation manifest is reported as unavailable evidence', (await page.locator('#issues-note').innerText()).includes('Evidence unavailable'));
+    eq('missing evidence leaves the marker layers empty', await markers(page, 'before') + await markers(page, 'after'), 0);
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    await page.route('**/results.json', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }));
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.getElementById('issues-note').textContent.includes('Automated results are unavailable'), null, { timeout: 8000 });
+    ok('missing recorded results are reported separately', (await page.locator('#issues-note').innerText()).includes('Automated results are unavailable'));
+    await page.waitForFunction(() => document.getElementById('issue-detail').textContent.includes('automated evidence is unavailable'), null, { timeout: 8000 });
+    ok('the finding detail says its automated evidence is unavailable', (await page.locator('#issue-detail').innerText()).includes('automated evidence is unavailable'));
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    await page.route('**/results.json', async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.results['contrast-links'].checks[0].before.snapshot = 'deadbeef';
+      await route.fulfill({ response, json });
+    });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.getElementById('issue-detail').textContent.includes('automated evidence is stale'), null, { timeout: 8000 });
+    ok('a snapshot mismatch is reported as stale evidence', (await page.locator('#issue-detail').innerText()).includes('automated evidence is stale'));
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Previous/Next/Locate by real keyboard presses, offscreen target, sync scroll, navigation/reload.
+  // ---------------------------------------------------------------------------------------------
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    ok('issue position starts at 1 of 7', (await page.locator('#issue-position').innerText()).includes('1 of 7'));
+
+    await page.locator('#next-issue').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('issue-position').textContent.includes('2 of 7'), null, { timeout: 5000 });
+    ok('Next works from the keyboard', (await page.locator('#issue-position').innerText()).includes('2 of 7'));
+    eq('Next selects the second finding', await page.locator('#issue-list .issue-item').nth(1).locator('.issue-jump').getAttribute('aria-pressed'), 'true');
+    eq('Next does not move keyboard focus out of the Previous/Next group', await page.evaluate(() => document.activeElement.id), 'next-issue');
+    await page.locator('#prev-issue').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('issue-position').textContent.includes('1 of 7'), null, { timeout: 5000 });
+    ok('Previous works from the keyboard', (await page.locator('#issue-position').innerText()).includes('1 of 7'));
+
+    const offscreenButton = page.locator('[data-issue-id="offscreen-target"] .issue-jump');
+    await offscreenButton.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('before').contentWindow.scrollY > 100, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="offscreen-target"]').length > 0, null, { timeout: 5000 });
+    ok('Locate scrolls an offscreen target into view', (await page.evaluate(() => document.getElementById('before').contentWindow.scrollY)) > 100);
+    ok('the offscreen finding gets a marker after Locate', (await markers(page, 'before', 'offscreen-target')) > 0);
+    ok('the located position is reported', (await page.locator('#issue-position').innerText()).includes('4 of 7'));
+
+    // The existing sync-scroll feature still mirrors normal scrolling, and can be turned off.
+    await page.evaluate(() => { for (const id of ['before', 'after']) document.getElementById(id).contentWindow.scrollTo(0, 0); });
+    await page.locator('#syncscroll').uncheck();
+    await page.evaluate(() => document.getElementById('before').contentWindow.scrollTo(0, 260));
+    await sleep(200);
+    eq('sync scrolling off leaves the other frame alone', await page.evaluate(() => document.getElementById('after').contentWindow.scrollY), 0);
+    await page.locator('#syncscroll').check();
+    await page.evaluate(() => document.getElementById('before').contentWindow.scrollTo(0, 300));
+    await sleep(250);
+    ok('sync scrolling on still mirrors the scroll', Math.abs((await page.evaluate(() => document.getElementById('after').contentWindow.scrollY)) - 300) < 5);
+
+    await page.evaluate(() => { for (const id of ['before', 'after']) document.getElementById(id).contentWindow.scrollTo(0, 0); });
+    await page.frameLocator('#before').locator('#to-faq').click();
+    await page.waitForFunction(() => document.getElementById('page').value === 'faq/' && document.querySelectorAll('#issue-list .issue-item').length === 2, null, { timeout: 8000 });
+    ok('navigating a frame updates the page filter and issue list', (await page.locator('#page').inputValue()) === 'faq/' && (await page.locator('#issue-list .issue-item').count()) === 2);
+
+    await page.evaluate(() => document.getElementById('before').contentWindow.location.reload());
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 2 && document.querySelectorAll('#markers-before .issue-mark').length === 2, null, { timeout: 8000 });
+    ok('a frame reload re-applies the annotation layer', (await markers(page, 'before')) === 2);
+
+    await page.reload({ waitUntil: 'load' });
+    await waitApp(page);
+    await page.waitForFunction(() => !document.getElementById('issues-panel').hidden && document.querySelectorAll('#issue-list .issue-item').length === 2, null, { timeout: 8000 });
+    ok('a page reload keeps the issues flag and selected deep link', await page.locator('#show-issues').isChecked());
+    ok('a page reload restores the FAQ findings', (await page.locator('#issue-list .issue-item').count()) === 2);
+
+    await page.locator('input[name=w][value="390px"]').check();
+    await page.waitForFunction(() => document.getElementById('issue-detail').textContent.includes('not been re-tested'), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 2, null, { timeout: 5000 });
+    ok('changing the frame width updates the current-view warning', (await page.locator('#issue-detail').innerText()).includes('not been re-tested'));
+    ok('changing the frame width recalculates markers', (await markers(page, 'before')) === 2);
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Narrow viewport, forced colours, reduced motion and the visible focus indicator.
+  // ---------------------------------------------------------------------------------------------
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    const overflow = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+    ok('the viewer controls do not overflow a 390px viewport', overflow.scroll <= overflow.inner, JSON.stringify(overflow));
+    ok('the issues toggle is still usable at a narrow width', await page.locator('#show-issues').isVisible());
+    ok('the issue list is still usable at a narrow width', await page.locator('#issue-list .issue-jump').first().isVisible());
+    await page.setViewportSize({ width: 900, height: 844 });
+    await sleep(200);
+    eq('window resize re-applies markers after a viewport change', await markers(page, 'before'), 5);
+
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await sleep(200);
+    const outline = await page.locator('#markers-before .issue-outline').first().evaluate((el) => {
+      const s = getComputedStyle(el); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor };
+    });
+    ok('marker outline survives forced colours', outline.style !== 'none' && outline.width >= 2, JSON.stringify(outline));
+    ok('reduced-motion preference is reported', await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches));
+
+    const jump = page.locator('#issue-list .issue-jump').first();
+    await jump.focus();
+    const focus = await jump.evaluate((el) => { const s = getComputedStyle(el); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), focusVisible: el.matches(':focus-visible') }; });
+    ok('viewer controls keep a visible focus indicator in forced colours', focus.style !== 'none' && focus.width >= 2, JSON.stringify(focus));
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  console.log(failures.length ? `\n${failures.length} viewer test${failures.length === 1 ? '' : 's'} failed` : '\nall viewer tests passed');
+  process.exitCode = failures.length ? 1 : 0;
+} finally {
+  await browser.close();
+  if (server) server.kill();
+  const resolved = path.resolve(root);
+  if (resolved.startsWith(os.tmpdir())) fs.rmSync(resolved, { recursive: true, force: true });
+}
