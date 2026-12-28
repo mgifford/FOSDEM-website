@@ -1,0 +1,5 @@
+{{- partial "schedule-calendar.ics" (dict
+    "page" .
+    "talks" (slice .Params)
+    "description" (printf "%s at %s." .Title site.Title)
+) -}}

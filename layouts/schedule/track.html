@@ -1,0 +1,82 @@
+{{ define "main" }}
+
+{{- $talks := .Params.talks -}}
+{{- $days := slice -}}
+{{- range $talks -}}
+{{- if not (in $days .isodate) }}{{ $days = $days | append .isodate }}{{ end -}}
+{{- end -}}
+
+{{- $blocks := partial "schedule-blocks.html" $talks -}}
+{{- $summary := slice -}}
+{{- range $iso := $days -}}
+{{- $summary = $summary | append (dict
+    "date" ((time.AsTime $iso).Format "Monday 2 January")
+    "blocks" (where $blocks "isodate" $iso)
+    "talks" (where $talks "isodate" $iso)
+) -}}
+{{- end -}}
+
+<div class="article">
+    <h1>{{ partial "track-swatch.html" .Params.slug }}{{ partial "title.html" . }}</h1>
+
+    {{- if not $talks }}
+    <p>No talks have been scheduled in this track yet.</p>
+
+    {{- with .Params.cfp }}
+    <dl class="event-meta">
+        <dt>Call for participation</dt>
+        <dd><a href="{{ . }}">Read the call for participation</a></dd>
+    </dl>
+    {{- end }}
+
+    {{ partial "schedule-calendar-link.html" (dict
+        "page" .
+        "label" "Subscribe to this track"
+        "meta" "Talks appear in your calendar once they are scheduled"
+        "subscribe" true
+    ) }}
+    {{- else }}
+
+    <dl class="event-meta">
+        {{- range $summary }}
+        <dt>{{ .date }}</dt>
+        {{- range .blocks }}
+        <dd>{{ partial "time-range.html" . }}, {{ partial "room-link.html" .talk }}</dd>
+        {{- end }}
+        {{- end }}
+    </dl>
+
+    {{ partial "schedule-calendar-link.html" (dict
+        "page" .
+        "label" (cond (eq (len $talks) 1) "Add this talk to your calendar" (printf "Add all %d talks to your calendar" (len $talks)))
+        "meta" "Subscribed calendars follow schedule changes"
+        "subscribe" true
+    ) }}
+
+    {{- range $summary }}
+    <h2>{{ .date }}</h2>
+    <div class="table-scroll">
+    <table class="schedule">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Talk</th>
+                <th>Speakers</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{- range .talks }}
+            <tr>
+                <td>{{ partial "time-range.html" . }}</td>
+                <td>{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</td>
+                <td>{{ partial "speaker-links.html" .persons }}</td>
+            </tr>
+            {{- end }}
+        </tbody>
+    </table>
+    </div>
+    {{- end }}
+    {{- end }}
+</div>
+
+{{ end }}

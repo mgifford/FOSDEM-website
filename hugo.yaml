@@ -11,6 +11,8 @@ markup:
   goldmark:
     parser:
       wrapStandAloneImageWithinParagraph: false
+      attribute:
+        block: true
   highlight:
     noClasses: false
 
@@ -18,6 +20,14 @@ mediaTypes:
   text/prometheus:
     suffixes: []
     delimiter: ""
+  text/x-schedule-ical:
+    suffixes: []
+    delimiter: ""
+  application/x-schedule-xcal:
+    suffixes: []
+    delimiter: ""
+  application/calendar+xml:
+    suffixes: [xcs]
 
 outputFormats:
   RSS:
@@ -39,6 +49,25 @@ outputFormats:
     mediaType: text/calendar
     baseName: fosdem-all
     isPlainText: true
+  calendar-schedule:
+    mediaType: text/calendar
+    ugly: true
+    isPlainText: true
+  calendar-schedule-xcal:
+    mediaType: application/calendar+xml
+    ugly: true
+    isPlainText: true
+    notAlternative: true
+  schedule-ical:
+    mediaType: text/x-schedule-ical
+    baseName: ical
+    isPlainText: true
+    notAlternative: true
+  schedule-xcal:
+    mediaType: application/x-schedule-xcal
+    baseName: xcal
+    isPlainText: true
+    notAlternative: true
   metrics:
     mediaType: text/prometheus
     baseName: metrics
@@ -70,6 +99,11 @@ params:
   DateEnd: "2027-01-31"
   Year: "2027"
   YearShort: "27"
+
+  layout:
+    pageWidth: 1280
+    textWidth: 888
+    gutter: 1rem
 
   sponsors:
     logoarea: 12000

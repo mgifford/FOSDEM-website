@@ -7,6 +7,26 @@
 
     <p class="hero-date">{{ .Site.Params.DateFull }}</p>
     <p class="hero-location">{{ .Site.Params.Location }}, {{ .Site.Params.Country }}</p>
+
+    {{- $schedule := site.GetPage "/schedule" }}
+    {{- $stats := slice }}
+    {{- with len (where site.Data.pretalx.tracks "type" "devroom") }}
+    {{- $href := "" }}
+    {{- with where $schedule.RegularPages "Layout" "track" }}{{ $href = $schedule.RelPermalink }}{{ else }}{{ with site.GetPage "/news/accepted-developer-rooms" }}{{ $href = .RelPermalink }}{{ end }}{{ end }}
+    {{- $stats = $stats | append (dict "count" . "label" "devrooms" "href" $href) }}
+    {{- end }}
+    {{- with len (where $schedule.RegularPages "Layout" "event") }}
+    {{- $stats = $stats | append (dict "count" . "label" "talks" "href" (site.GetPage "/schedule/events").RelPermalink) }}
+    {{- end }}
+    {{- with len (where $schedule.RegularPages "Layout" "speaker") }}
+    {{- $stats = $stats | append (dict "count" . "label" "speakers" "href" (site.GetPage "/schedule/speakers").RelPermalink) }}
+    {{- end }}
+    {{- with $stats }}
+    {{- $last := sub (len .) 1 }}
+    <p class="hero-stats">
+        {{- range $i, $s := . }}{{ if $i }}{{ if eq $i $last }} and {{ else }}, {{ end }}{{ end }}{{ with $s.href }}<a href="{{ . }}">{{ $s.count }} {{ $s.label }}</a>{{ else }}{{ $s.count }} {{ $s.label }}{{ end }}{{ end -}}
+    </p>
+    {{- end }}
 </div>
 
 {{ $news := (where .Site.RegularPages "Section" "news").ByDate.Reverse }}
@@ -59,10 +79,7 @@
         FOSDEM takes place at the {{ .Site.Params.Venue }}, <a href="https://www.openstreetmap.org/?mlat=50.8138&amp;mlon=4.3817#map=16/50.8138/4.3817">Av. F. D. Roosevelt 50, 1050 <b>Brussels, Belgium</b></a>.
     </p>
 
-    <link rel="stylesheet" href="{{ `css/leaflet/leaflet.css` | absURL }}">
-    <div id="map" class="map"></div>
-    <script src="{{ `js/leaflet.js` | absURL }}"></script>
-    <script src="{{ `js/map.js` | absURL }}"></script>
+    {{ partial "campus-map.html" (dict "id" "map") }}
 </section>
 
 {{ end }}

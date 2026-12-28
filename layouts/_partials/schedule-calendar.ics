@@ -1,0 +1,40 @@
+{{- /* Calendar for a schedule page */ -}}
+{{- $page := .page -}}
+{{- $prefix := cond $page.Draft "[Draft] " "" -}}
+{{- $lines := slice
+    "BEGIN:VCALENDAR"
+    "VERSION:2.0"
+    (printf "PRODID:-//FOSDEM//%s//EN" site.Title)
+    "CALSCALE:GREGORIAN"
+    "METHOD:PUBLISH"
+    (printf "URL;VALUE=URI:%s" $page.Permalink)
+    (printf "SOURCE;VALUE=URI:%s" ($page.OutputFormats.Get (.format | default "calendar-schedule")).Permalink)
+-}}
+{{- $lines = $lines | append (partial "calendar-meta.ics" (dict
+    "name" (printf "%s%s: %s" $prefix site.Title $page.Title)
+    "description" .description
+)) -}}
+{{- range .talks -}}
+{{- $lines = $lines | append (partial "talk.ics" (dict "talk" . "draft" $page.Draft)) -}}
+{{- else -}}
+{{- $start := time.AsTime site.Params.DateStart -}}
+{{- $lines = $lines | append (slice
+    "BEGIN:VEVENT"
+    (printf "UID:fosdem-%s@fosdem.org" site.Params.Year)
+    (printf "DTSTAMP:%s" (site.Lastmod.UTC.Format "20060102T150405Z"))
+    (printf "DTSTART;VALUE=DATE:%s" ($start.Format "20060102"))
+    (printf "DTEND;VALUE=DATE:%s" (((time.AsTime site.Params.DateEnd).AddDate 0 0 1).Format "20060102"))
+    (printf "SUMMARY:%s" site.Title)
+    (printf "LOCATION:%s" (partial "ics-text.html" (printf "%s, %s, %s" site.Params.Venue site.Params.Location site.Params.Country)))
+    (printf "URL:%s" $page.Permalink)
+    "TRANSP:TRANSPARENT"
+    "END:VEVENT"
+) -}}
+{{- end -}}
+{{- $lines = $lines | append "END:VCALENDAR" -}}
+{{- $folded := slice -}}
+{{- range $lines -}}
+{{- $folded = $folded | append (partial "fold.ics" .) -}}
+{{- end -}}
+{{- delimit $folded "\r\n" -}}
+{{- "\r\n" -}}

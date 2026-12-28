@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ partial "title.html" . }} - {{ .Site.Title }}{{ end }}</title>
     <link rel="icon" href="{{ `logo.svg` | relURL }}" sizes="any" type="image/svg+xml">
-    {{ $css := resources.Match "css/*.css" | resources.Concat "css/style.css" | minify | fingerprint -}}
+    {{ $css := resources.Match "css/*.css" | resources.Concat "css/style.css" | resources.ExecuteAsTemplate "css/style.css" site | minify | fingerprint -}}
     <link rel="stylesheet" href="{{ $css.RelPermalink }}">
     {{ with .OutputFormats.Get "rss" -}}
     <link rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }}" href="{{ .Permalink }}">
@@ -25,6 +25,7 @@
     <script>
         // Same behaviour as the main site: explicit choice wins, else follow the OS.
         // Runs in head so the theme is set before first paint.
+        if (new URLSearchParams(location.search).has('fluo')) localStorage.setItem('theme', 'fluo');
         const saved = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
@@ -44,6 +45,7 @@
     <script>
         const toggle = document.getElementById('themeToggle');
         const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+        toggle.hidden = false;
         toggle.setAttribute('aria-pressed', isDark());
 
         toggle.addEventListener('click', () => {
@@ -53,6 +55,19 @@
             toggle.setAttribute('aria-pressed', theme === 'dark');
         });
     </script>
+    {{- if eq .Section "schedule" }}
+    <script>
+        {
+            const now = Date.now();
+            document.querySelectorAll('.time-range').forEach((range) => {
+                const [start, end] = range.querySelectorAll('time');
+                if (Date.parse(start.dateTime) <= now && now < Date.parse(end.dateTime)) range.closest('tr, details')?.classList.add('is-now');
+            });
+        }
+    </script>
+    {{- $tz := resources.Get "js/timezone.js" | minify | fingerprint }}
+    <script src="{{ $tz.RelPermalink }}" integrity="{{ $tz.Data.Integrity }}"></script>
+    {{- end }}
 </body>
 
 </html>

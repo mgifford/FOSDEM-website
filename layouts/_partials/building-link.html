@@ -1,0 +1,10 @@
+{{- /* "Building K", linked to its building page when there is one */ -}}
+{{- if not . -}}
+Other rooms
+{{- else -}}
+{{- with site.GetPage (printf "/schedule/building/%s" (lower .)) -}}
+<a href="{{ .RelPermalink }}">{{ .Title }}</a>
+{{- else -}}
+Building {{ . }}
+{{- end -}}
+{{- end -}}

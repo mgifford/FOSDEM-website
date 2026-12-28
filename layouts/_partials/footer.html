@@ -1,43 +1,44 @@
+{{- $groups := slice
+    (dict "title" (printf "FOSDEM %s" site.Params.Year) "links" (slice
+        (dict "path" "/news" "label" "News")
+        (dict "path" "/calendar")
+        (dict "path" "/schedule")
+        (dict "path" "/fringe")))
+    (dict "title" "Attending" "links" (slice
+        (dict "path" "/practical")
+        (dict "path" "/faq")
+        (dict "path" "/practical/conduct" "label" "Code of Conduct")))
+    (dict "title" "Organisation" "links" (slice
+        (dict "path" "/about")
+        (dict "path" "/support" "label" "Support")
+        (dict "path" "/support/sponsors" "label" "Sponsors")
+        (dict "path" "/contact" "label" "Contact")))
+    (dict "title" "More" "links" (slice
+        (dict "path" "/archives" "label" "Archives")
+        (dict "rss" true "label" "RSS")))
+-}}
 <footer class="site-footer">
     <nav class="footer-nav">
-        <ul>
-            {{- with .Site.GetPage "/news" }}
-            <li><a href="{{ .RelPermalink }}">News</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/calendar" }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/fringe" }}{{ if .RelPermalink }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
-            {{- end }}{{ end }}
-            {{- with .Site.GetPage "/about" }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/practical" }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/support" }}
-            <li><a href="{{ .RelPermalink }}">Support</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/support/sponsors" }}
-            <li><a href="{{ .RelPermalink }}">Sponsors</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/faq" }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/practical/conduct" }}
-            <li><a href="{{ .RelPermalink }}">Code of Conduct</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/contact" }}
-            <li><a href="{{ .RelPermalink }}">Contact</a></li>
-            {{- end }}
-            {{- with .Site.GetPage "/archives" }}
-            <li><a href="{{ .RelPermalink }}">Archives</a></li>
-            {{- end }}
-            {{- with .Site.Home.OutputFormats.Get "rss" }}
-            <li><a href="{{ .RelPermalink }}">RSS</a></li>
-            {{- end }}
-        </ul>
+        {{- range $group := $groups }}
+        {{- $items := slice }}
+        {{- range $link := $group.links }}
+        {{- if $link.rss }}
+        {{- with site.Home.OutputFormats.Get "rss" }}{{ $items = $items | append (dict "url" .RelPermalink "label" $link.label) }}{{ end }}
+        {{- else }}
+        {{- with site.GetPage $link.path }}{{ if .RelPermalink }}{{ $items = $items | append (dict "url" .RelPermalink "label" ($link.label | default .LinkTitle)) }}{{ end }}{{ end }}
+        {{- end }}
+        {{- end }}
+        {{- with $items }}
+        <div class="footer-group">
+            <h2>{{ $group.title }}</h2>
+            <ul>
+                {{- range . }}
+                <li><a href="{{ .url }}">{{ .label }}</a></li>
+                {{- end }}
+            </ul>
+        </div>
+        {{- end }}
+        {{- end }}
     </nav>
 
     <p class="license">
@@ -49,13 +50,13 @@
         All content such as talks and biographies is the sole responsibility of the speaker.
     </p>
 
-    {{- with .Site.GetPage "/privacy" }}
+    {{- with site.GetPage "/privacy" }}
     <p class="license">
         <a href="{{ .RelPermalink }}">Privacy Policy</a>
     </p>
     {{- end }}
 
-    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false">
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false" hidden>
         {{ partial "icons/moon.html" "icon-moon" }}
         {{ partial "icons/sun.html" "icon-sun" }}
     </button>

@@ -1,0 +1,54 @@
+{{- /* Gantt chart of one day's talks, one band per room grouped by building, one grid column per minute. detail "tracks" shows devroom blocks and fits the width, "talks" adds every talk and scrolls */ -}}
+{{- $talks := .talks -}}
+{{- $detail := .detail | default "tracks" -}}
+{{- $blocks := partial "schedule-blocks.html" $talks -}}
+{{- $from := 1440 -}}
+{{- $to := 0 -}}
+{{- $rooms := slice -}}
+{{- $seen := slice -}}
+{{- range $talks -}}
+{{- $from = math.Min $from (partial "minutes.html" .start) -}}
+{{- $to = math.Max $to (partial "minutes.html" .end) -}}
+{{- if not (in $seen .roomslug) -}}
+{{- $seen = $seen | append .roomslug -}}
+{{- $rooms = $rooms | append (dict "slug" .roomslug "building" .building "key" (lower .room) "talk" .) -}}
+{{- end -}}
+{{- end -}}
+{{- $from = mul (div (int $from) 60) 60 -}}
+{{- $to = mul (div (add (int $to) 59) 60) 60 -}}
+{{- $rooms = sort $rooms "key" -}}
+{{- $buildings := sort (uniq (apply $rooms "index" "." "building")) -}}
+{{- $span := cond (eq $detail "talks") 2 1 -}}
+{{- $day := "" }}{{ $offset := "" -}}
+{{- with index $talks 0 }}{{ $day = .isodate }}{{ $offset = substr .startsiso 16 }}{{ end -}}
+<div class="gantt-scroll">
+<div class="gantt gantt-{{ $detail }}" style="--gantt-minutes: {{ sub $to $from }}">
+    {{- range $hour := seq (div $from 60) (sub (div $to 60) 1) }}
+    <div class="gantt-hour" style="grid-row: 1; grid-column: {{ add (sub (mul $hour 60) $from) 2 }} / span 60"><time datetime="{{ $day }}T{{ printf "%02d:00" $hour }}{{ $offset }}">{{ printf "%02d:00" $hour }}</time></div>
+    {{- end }}
+    {{- $row := 2 }}
+    {{- range $b := $buildings }}
+    {{- if gt (len $buildings) 1 }}
+    <h3 class="gantt-building" style="grid-row: {{ $row }}">{{ partial "building-link.html" $b }}</h3>
+    {{- $row = add $row 1 }}
+    {{- end }}
+    {{- range where $rooms "building" $b }}
+    {{- $slug := .slug }}
+    <div class="gantt-room" style="grid-row: {{ $row }} / span {{ $span }}">{{ partial "room-link.html" .talk }}</div>
+    {{- range where $blocks "roomslug" $slug }}
+    {{- $track := site.GetPage (printf "/schedule/track/%s" .track) }}
+    <a class="gantt-track" href="{{ with $track }}{{ .RelPermalink }}{{ end }}" title="{{ .talk.trackname }}, {{ .start }}&ndash;{{ .end }}" style="grid-row: {{ $row }}; grid-column: {{ add (sub (partial "minutes.html" .start) $from) 2 }} / {{ add (sub (partial "minutes.html" .end) $from) 2 }}; --track-hue: {{ partial "track-hue.html" .track }}">{{ .talk.trackname }}</a>
+    {{- end }}
+    {{- if eq $detail "talks" }}
+    {{- range where $talks "roomslug" $slug }}
+    <a class="gantt-talk" href="{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}{{ .RelPermalink }}{{ end }}" title="{{ .start }}&ndash;{{ .end }} {{ .title }}" style="grid-row: {{ add $row 1 }}; grid-column: {{ add (sub (partial "minutes.html" .start) $from) 2 }} / {{ add (sub (partial "minutes.html" .end) $from) 2 }}; --track-hue: {{ partial "track-hue.html" .track }}">{{ .title }}</a>
+    {{- end }}
+    {{- end }}
+    {{- $row = add $row $span }}
+    {{- end }}
+    {{- end }}
+    {{- range $hour := seq (div $from 60) (sub (div $to 60) 1) }}
+    <div class="gantt-line" style="grid-row: 1 / {{ $row }}; grid-column: {{ add (sub (mul $hour 60) $from) 2 }}"></div>
+    {{- end }}
+</div>
+</div>

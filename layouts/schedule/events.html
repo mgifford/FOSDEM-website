@@ -1,0 +1,58 @@
+{{ define "main" }}
+
+{{- $talks := slice -}}
+{{- range where .Parent.RegularPages "Layout" "event" -}}
+{{- $talks = $talks | append (dict "page" . "key" (lower .Title)) -}}
+{{- end -}}
+{{- $talks = sort $talks "key" -}}
+
+<div class="article">
+    <h1>{{ partial "title.html" . }}</h1>
+
+    <p>{{ len $talks }} talks, A to Z.</p>
+
+    <input type="search" class="talk-filter" placeholder="Filter by talk, speaker, track or room" aria-label="Filter talks" hidden>
+
+    <div class="table-scroll">
+    <table class="schedule">
+        <thead>
+            <tr>
+                <th>Talk</th>
+                <th>Speakers</th>
+                <th>Track</th>
+                <th>Day</th>
+                <th>Time</th>
+                <th>Room</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{- range $talks }}
+            {{- $talk := .page.Params }}
+            <tr>
+                <td><a href="{{ .page.RelPermalink }}">{{ partial "title.html" .page }}</a></td>
+                <td>{{ partial "speaker-links.html" $talk.persons }}</td>
+                <td>{{ partial "track-link.html" (dict "track" $talk.track "name" $talk.trackname) }}</td>
+                <td>{{ $talk.day }}</td>
+                <td>{{ partial "time-range.html" $talk }}</td>
+                <td>{{ partial "room-link.html" $talk }}</td>
+            </tr>
+            {{- end }}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<script>
+    {
+        const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+        const input = document.querySelector('.talk-filter');
+        const rows = [...document.querySelectorAll('.schedule tbody tr')].map((row) => [row, fold(row.textContent)]);
+        input.hidden = false;
+        input.addEventListener('input', () => {
+            const query = fold(input.value.trim());
+            rows.forEach(([row, text]) => { row.hidden = !text.includes(query); });
+        });
+    }
+</script>
+
+{{ end }}

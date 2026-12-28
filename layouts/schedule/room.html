@@ -1,0 +1,65 @@
+{{ define "main" }}
+
+{{- $talks := .Params.talks -}}
+{{- $days := slice -}}
+{{- range $talks -}}
+{{- if not (in $days .isodate) }}{{ $days = $days | append .isodate }}{{ end -}}
+{{- end -}}
+
+<div class="article">
+    <h1>{{ partial "title.html" . }}</h1>
+
+    <dl class="event-meta">
+        <dt>Building</dt>
+        <dd>{{ partial "building-link.html" .Params.building }}</dd>
+        {{- with .Params.capacity }}
+        <dt>Seats</dt>
+        <dd>{{ . }}</dd>
+        {{- end }}
+        {{- with .Params.nav }}
+        <dt>Directions</dt>
+        <dd><a href="{{ . }}">Find this room on the campus</a></dd>
+        {{- end }}
+    </dl>
+
+    {{ partial "campus-map.html" (dict "building" (cond (isset site.Data.buildings .Params.building) .Params.building "")) }}
+
+    {{- if not $talks }}
+    <p>No talks have been scheduled in this room yet.</p>
+    {{- end }}
+
+    {{- $blocks := partial "schedule-blocks.html" $talks }}
+    {{- $anchored := slice }}
+    {{- range $iso := $days }}
+    <h2>{{ (time.AsTime $iso).Format "Monday 2 January" }}</h2>
+    <div class="table-scroll">
+    <table class="schedule">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Talk</th>
+                <th>Speakers</th>
+            </tr>
+        </thead>
+        {{- range where $blocks "isodate" $iso }}
+        {{- $track := .track }}
+        <tbody>
+            <tr class="schedule-group"{{ if not (in $anchored $track) }} id="track-{{ $track }}"{{ end }}>
+            {{- $anchored = $anchored | append $track }}
+                <th colspan="3" scope="colgroup">{{ partial "track-link.html" (dict "track" .track "name" .talk.trackname) }} {{ partial "time-range.html" . }}</th>
+            </tr>
+            {{- range where (where $talks "isodate" $iso) "track" $track }}
+            <tr>
+                <td>{{ partial "time-range.html" . }}</td>
+                <td>{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</td>
+                <td>{{ partial "speaker-links.html" .persons }}</td>
+            </tr>
+            {{- end }}
+        </tbody>
+        {{- end }}
+    </table>
+    </div>
+    {{- end }}
+</div>
+
+{{ end }}

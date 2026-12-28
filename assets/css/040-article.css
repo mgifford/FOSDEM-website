@@ -1,15 +1,23 @@
 .article {
     width: 100%;
-    max-width: 920px;
+    max-width: var(--w-page);
     margin: 0 auto;
-    padding: 2rem 1rem 4rem;
+    padding: 2rem var(--gutter) 4rem;
     box-sizing: border-box;
     line-height: 1.6;
+}
+
+.article > :not(.table-scroll, .map) {
+    max-width: var(--w-text);
 }
 
 .article h1 {
     font-size: clamp(1.5rem, 5vw, 2.5rem);
     line-height: 1.2;
+}
+
+[data-theme='fluo'] .article h1 {
+    text-shadow: 0 0 .4em var(--c-main);
 }
 
 .date-small {
@@ -286,6 +294,17 @@
     text-wrap: balance;
 }
 
+.figure.is-small {
+    float: right;
+    width: calc(min(100%, var(--w-text)) / 3);
+    margin: 0 calc(100% - min(100%, var(--w-text))) 1em 2.5em;
+}
+
+.figure.is-half {
+    width: calc(min(100%, var(--w-text)) / 2);
+    margin-left: calc(min(100%, var(--w-text)) / 4);
+}
+
 .article .legal-details {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -306,6 +325,13 @@
 }
 
 @media (max-width: 30em) {
+    .figure.is-small,
+    .figure.is-half {
+        float: none;
+        width: auto;
+        margin: 1.75em 0;
+    }
+
     .article .legal-details {
         grid-template-columns: 1fr;
         gap: 0;

@@ -1,0 +1,2 @@
+{{- /* Hue in degrees for a track slug, stable across builds */ -}}
+{{- return mod (hash.FNV32a .) 360 -}}

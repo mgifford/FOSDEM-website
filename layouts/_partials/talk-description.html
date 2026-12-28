@@ -1,0 +1,4 @@
+{{- $description := .url -}}
+{{- with delimit (apply .talk.persons "index" "." "name") ", " }}{{ $description = printf "%s\n%s" . $description }}{{ end -}}
+{{- with .talk.abstract }}{{ $description = printf "%s\n\n%s" (. | markdownify | plainify | htmlUnescape | strings.TrimSpace) $description }}{{ end -}}
+{{- return $description -}}

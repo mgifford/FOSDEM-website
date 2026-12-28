@@ -1,0 +1,10 @@
+{{- $talks := slice -}}
+{{- range sort (where .RegularPages "Layout" "event") "Params.key" -}}
+{{- $talks = $talks | append .Params -}}
+{{- end -}}
+{{- partial "schedule-calendar.xcs" (dict
+    "page" .
+    "talks" $talks
+    "description" (printf "Every talk at %s." site.Title)
+    "format" "schedule-xcal"
+) -}}

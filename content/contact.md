@@ -24,6 +24,10 @@ During the event, the Infodesk is reachable by phone using the number [+32 2 788
 
 For press inquiries **only**, please contact Mark Van den Borre, [+32 486 96 17 26](tel:+32486961726), [mvandenborre@fosdem.org](mailto:mvandenborre@fosdem.org) (NL, EN).
 
+## Matrix and Matrix Moderation
+
+If you experience issues with our Matrix infrastructure or receive spam from a FOSDEM user, please email us at [matrix-moderation@fosdem.org](mailto:matrix-moderation@fosdem.org)
+
 ## Sponsor
 
 For sponsorship inquiries **only**, please contact [sponsors@fosdem.org](mailto:sponsors@fosdem.org).

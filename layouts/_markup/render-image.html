@@ -15,11 +15,11 @@
 {{- $attrs := "" -}}
 
 {{- if $scalable -}}
-{{- $display := 920 -}}
-{{- $max := 1840 -}}
+{{- $display := int site.Params.layout.textWidth -}}
+{{- $max := mul $display 2 -}}
 
 {{- $targets := slice -}}
-{{- range (slice 640 920 1400 1840) -}}
+{{- range (slice 640 $display (div (mul $display 3) 2) $max) -}}
 {{- if lt . $img.Width -}}{{- $targets = $targets | append . -}}{{- end -}}
 {{- end -}}
 {{- if le $img.Width $max -}}{{- $targets = $targets | append $img.Width -}}{{- end -}}
@@ -34,16 +34,28 @@
 {{- end -}}
 
 {{- $url = $base.RelPermalink -}}
-{{- $attrs = printf ` width="%d" height="%d" srcset="%s" sizes="(max-width: 952px) calc(100vw - 2rem), 920px"` $base.Width $base.Height (delimit $set ", ") -}}
+{{- $gutter := site.Params.layout.gutter -}}
+{{- $phone := printf "calc(100vw - 2 * %s)" $gutter -}}
+{{- $sizes := printf "(max-width: calc(%dpx + 2 * %s)) %s, %dpx" $display $gutter $phone $display -}}
+{{- if eq .Attributes.size "small" }}{{ $sizes = printf "(max-width: 30em) %s, %dpx" $phone (div $display 3) }}{{ end -}}
+{{- if eq .Attributes.size "half" }}{{ $sizes = printf "(max-width: 30em) %s, %dpx" $phone (div $display 2) }}{{ end -}}
+{{- $attrs = printf ` width="%d" height="%d" srcset="%s" sizes="%s"` $base.Width $base.Height (delimit $set ", ") $sizes -}}
 {{- else if and (not $remote) $img -}}
 {{- $url = $img.RelPermalink -}}
 {{- end -}}
 
 {{- $tag := printf `<img src="%s" alt="%s"%s loading="lazy" decoding="async">` $url (.PlainText | htmlEscape) $attrs -}}
 
-{{- if and .IsBlock (ne .Title "") -}}
-<figure class="figure">{{ $tag | safeHTML }}
-<figcaption>{{ .Title }}</figcaption>
+{{- $size := "" -}}
+{{- with .Attributes.size -}}
+{{- if in (slice "small" "half") . }}{{ $size = printf " is-%s" . }}{{ else }}{{ errorf "render-image: unknown size %q in %s, use small or half" . $.PageInner.File.Path }}{{ end -}}
+{{- end -}}
+
+{{- if and .IsBlock (or (ne .Title "") $size) -}}
+<figure class="figure{{ $size }}">{{ $tag | safeHTML }}
+{{- with .Title }}
+<figcaption>{{ . }}</figcaption>
+{{- end }}
 </figure>
 {{- else -}}
 {{- $tag | safeHTML -}}

@@ -1,0 +1,106 @@
+{{ define "main" }}
+
+{{- $tracks := sort (where .RegularPages "Layout" "track") "Title" -}}
+{{- $main := where $tracks "Params.type" "maintrack" -}}
+{{- $devrooms := where $tracks "Params.type" "devroom" -}}
+{{- $other := where (where (where $tracks "Params.type" "!=" "maintrack") "Params.type" "!=" "devroom") "Params.type" "!=" "keynote" -}}
+{{- $keynotes := slice -}}
+{{- range where $tracks "Params.type" "keynote" }}{{ $keynotes = $keynotes | append .Params.talks }}{{ end -}}
+{{- $groups := slice
+  (dict "title" "Main tracks" "pages" $main)
+  (dict "title" "Developer rooms" "pages" $devrooms)
+  (dict "title" "Other" "pages" $other)
+-}}
+
+<div class="article">
+    <h1>{{ partial "title.html" . }}</h1>
+
+    {{ .Content }}
+
+    {{- $days := sort (where .RegularPages "Layout" "day") "Weight" }}
+    {{- $events := site.GetPage "/schedule/events" }}
+    {{- $speakers := site.GetPage "/schedule/speakers" }}
+    {{- if or $days $events $speakers }}
+    <ul class="schedule-nav">
+        {{- range $days }}
+        <li><a href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a></li>
+        {{- end }}
+        {{- with $events }}
+        <li><a href="{{ .RelPermalink }}">All talks</a></li>
+        {{- end }}
+        {{- with $speakers }}
+        <li><a href="{{ .RelPermalink }}">Speakers A to Z</a></li>
+        {{- end }}
+    </ul>
+    {{- end }}
+
+    {{- if not $tracks }}
+    <p>The schedule has not been published yet.</p>
+    {{- end }}
+
+    {{- with $keynotes }}
+    <h2>Keynotes</h2>
+    <ul class="speaker-talks">
+        {{- range sort . "key" }}
+        <li class="speaker-header">
+            <span class="speaker-stack">
+                {{- range .persons }}{{ partial "speaker-photo.html" (merge . (dict "size" "320x320" "class" "speaker-photo")) }}{{ end -}}
+            </span>
+            <div>
+                <h3>{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</h3>
+                {{- with .persons }}
+                <span class="speaker-talk-meta">{{ partial "speaker-links.html" . }}</span>
+                {{- end }}
+                <span class="speaker-talk-meta">{{ (time.AsTime .isodate).Format "Monday" }} {{ partial "time-range.html" . }}, {{ partial "room-link.html" . }}</span>
+            </div>
+        </li>
+        {{- end }}
+    </ul>
+    {{- end }}
+
+    {{- range $groups }}
+    {{- if .pages }}
+    <h2>{{ .title }}</h2>
+    <ul>
+        {{- range .pages }}
+        {{- $talks := .Params.talks }}
+        {{- $days := uniq (apply $talks "index" "." "day") }}
+        {{- $rooms := slice }}
+        {{- $seen := slice }}
+        {{- range $talks }}
+        {{- if not (in $seen .roomslug) }}
+        {{- $seen = $seen | append .roomslug }}
+        {{- $rooms = $rooms | append (merge . (dict "fragment" (printf "track-%s" .track))) }}
+        {{- end }}
+        {{- end }}
+        <li>
+            <a href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a>
+            {{- if not $talks }}
+            <span class="track-meta">not scheduled yet</span>
+            {{- else }}
+            <span class="track-meta">{{ delimit $days ", " " and " }},
+                {{- if gt (len $rooms) 2 }} {{ len $rooms }} rooms
+                {{- else }}{{ range $i, $r := $rooms }}{{ if $i }} and{{ end }} {{ partial "room-link.html" $r }}{{ end }}
+                {{- end }}</span>
+            {{- end }}
+        </li>
+        {{- end }}
+    </ul>
+    {{- end }}
+    {{- end }}
+
+    <h2>Take it with you</h2>
+    <ul>
+        {{- with site.GetPage "/schedule/mobile" }}
+        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+        {{- end }}
+        {{- with .OutputFormats.Get "schedule-ical" }}
+        <li><a href="{{ .RelPermalink }}">Full schedule as iCal</a></li>
+        {{- end }}
+        {{- with .OutputFormats.Get "schedule-xcal" }}
+        <li><a href="{{ .RelPermalink }}">Full schedule as xCal</a></li>
+        {{- end }}
+    </ul>
+</div>
+
+{{ end }}

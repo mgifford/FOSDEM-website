@@ -1,0 +1,10 @@
+{{- /* Comma separated speaker names, each linked to their speaker page */ -}}
+{{- $links := slice -}}
+{{- range . -}}
+{{- with site.GetPage (printf "/schedule/speaker/%s" .code) -}}
+{{- $links = $links | append (printf "<a href=\"%s\">%s</a>" .RelPermalink (.Title | htmlEscape)) -}}
+{{- else -}}
+{{- $links = $links | append (.name | htmlEscape) -}}
+{{- end -}}
+{{- end -}}
+{{- delimit $links ", " | safeHTML -}}
