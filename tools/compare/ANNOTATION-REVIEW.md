@@ -41,12 +41,15 @@ set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the two Node sc
    and logo suffix**. Its two targets are outlined in Before; the two matching After targets are marked
    **Compare**. The light finding is listed under “Recorded for other conditions — not highlighted in
    this view” rather than silently disappearing.
-6. **Dark News, Practical or Support.** Choose News with Dark. **Current top-navigation link in dark
-   theme** is added when that page has a current top-navigation item. On a page without one, no marker
-   is invented.
+6. **Dark News, Practical or Support (and About in the older `contrast-links` snapshot).** Choose News
+   with Dark. **Current top-navigation link in dark theme** is added when that page has a current
+   top-navigation item. On a page without one, no marker is invented. The About entry is limited to
+   `contrast-links` because the newer `all` snapshot no longer has About in that top navigation.
 7. **Dark Calendar.** Choose Calendar with Dark. **Calendar in-text link relies on colour** points to
    “the news feed” paragraph link. The detail names `link-in-text-block` and WCAG 1.4.1; the After
-   marker is neutral, not a claim that this specific element was re-tested.
+   marker is neutral, not a claim that this specific element was re-tested. About, Practical and
+   Support have the same kind of in-text-link finding in dark mode (Practical excludes the standalone
+   transportation link, which axe does not flag because its paragraph has no surrounding text).
 8. **Light News and FAQ.** On News, a second finding **News list link colour** groups the news-list links
    under one finding (all matching links are outlined with the same number). On FAQ, **FAQ contents
    links** groups the four contents links. The footer finding is also present in the light theme.

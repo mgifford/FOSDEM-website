@@ -174,6 +174,110 @@
         "Read the recorded method note: this is the link-in-text-block rule, not a test of every link on the page."
       ],
       "expectedAfter": "In-text links are underlined in the dark theme, so they do not rely on colour alone; the link-in-text-block rule records no violation for this page."
+    },
+    {
+      "id": "contrast-dark-active-nav-about",
+      "variants": ["contrast-links"],
+      "pages": ["about/"],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 55,
+      "title": "Current About navigation link in dark theme (older snapshot)",
+      "description": "In the contrast-links snapshot, About is an item in the top navigation and the current page’s link uses the brand purple in the dark theme. axe records it as too low-contrast against the dark header. The newer all snapshot no longer has About in that top navigation, so this annotation is limited to contrast-links.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "color-contrast",
+        "status": "reviewed"
+      },
+      "rule": { "id": "color-contrast", "wcag": ["1.4.3"] },
+      "references": [{ "label": "axe color-contrast rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/color-contrast" }],
+      "beforeTarget": { "kind": "element", "selector": ".topnav a[aria-current=\"page\"]", "label": "Current About top-navigation link" },
+      "afterTarget": { "kind": "element", "selector": ".topnav a[aria-current=\"page\"]", "label": "Current About top-navigation link" },
+      "steps": [
+        "Choose Dark and open About in both frames.",
+        "Look at the current page’s link in the top navigation (it uses the same purple as the brand colour).",
+        "Compare it in After: the current link is a lighter pink."
+      ],
+      "expectedAfter": "The current top-navigation link on About meets the text contrast threshold in the dark theme; the contrast-links check records no color-contrast violation for this page in the dark theme."
+    },
+    {
+      "id": "link-distinction-about",
+      "variants": ["contrast-links", "all"],
+      "pages": ["about/"],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 61,
+      "title": "About page in-text links rely on colour",
+      "description": "In the dark theme, the links inside About paragraphs are distinguished from the surrounding text only by colour. axe's link-in-text-block rule records the three links as having insufficient colour contrast with surrounding text and no underline.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "link-in-text-block",
+        "status": "reviewed"
+      },
+      "rule": { "id": "link-in-text-block", "wcag": ["1.4.1"] },
+      "references": [{ "label": "axe link-in-text-block rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/link-in-text-block" }],
+      "beforeTarget": { "kind": "elements", "selector": ".article > p > a", "label": "About page in-text links" },
+      "afterTarget": { "kind": "elements", "selector": ".article > p > a", "label": "About page in-text links" },
+      "steps": [
+        "Choose Dark and open About in both frames.",
+        "Look at the links inside the article paragraphs.",
+        "Before: the links are blue and not underlined. After: the links are underlined."
+      ],
+      "expectedAfter": "In-text links are underlined in the dark theme, so they do not rely on colour alone; the link-in-text-block rule records no violation for this page."
+    },
+    {
+      "id": "link-distinction-practical",
+      "variants": ["contrast-links", "all"],
+      "pages": ["practical/"],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 62,
+      "title": "Practical page in-text links rely on colour",
+      "description": "In the dark theme, the eight links inside Practical paragraphs that have surrounding text are distinguished from that text only by colour. axe's link-in-text-block rule records them as insufficient contrast with surrounding text and missing an underline. The standalone transportation link is not part of this finding because its paragraph has no surrounding text to distinguish it from.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "link-in-text-block",
+        "status": "reviewed"
+      },
+      "rule": { "id": "link-in-text-block", "wcag": ["1.4.1"] },
+      "references": [{ "label": "axe link-in-text-block rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/link-in-text-block" }],
+      "beforeTarget": { "kind": "elements", "selector": ".article > p > a:not([href$=\"practical/transportation/\"])", "label": "Practical page in-text links" },
+      "afterTarget": { "kind": "elements", "selector": ".article > p > a:not([href$=\"practical/transportation/\"])", "label": "Practical page in-text links" },
+      "steps": [
+        "Choose Dark and open Practical in both frames.",
+        "Look at the links inside the article paragraphs that also contain surrounding words (for example “sponsors” and “donations”).",
+        "Before: the links are blue and not underlined. After: the links are underlined."
+      ],
+      "expectedAfter": "In-text links are underlined in the dark theme, so they do not rely on colour alone; the link-in-text-block rule records no violation for this page."
+    },
+    {
+      "id": "link-distinction-support",
+      "variants": ["contrast-links", "all"],
+      "pages": ["support/"],
+      "conditions": { "siteTheme": "dark" },
+      "classification": "violation",
+      "priority": 63,
+      "title": "Support page in-text links rely on colour",
+      "description": "In the dark theme, the three links inside Support paragraphs are distinguished from the surrounding text only by colour. axe's link-in-text-block rule records them as insufficient contrast with surrounding text and missing an underline.",
+      "source": {
+        "kind": "axe",
+        "check": "contrast-links",
+        "rule": "link-in-text-block",
+        "status": "reviewed"
+      },
+      "rule": { "id": "link-in-text-block", "wcag": ["1.4.1"] },
+      "references": [{ "label": "axe link-in-text-block rule documentation", "url": "https://dequeuniversity.com/rules/axe/4.11/link-in-text-block" }],
+      "beforeTarget": { "kind": "elements", "selector": ".article > p > a", "label": "Support page in-text links" },
+      "afterTarget": { "kind": "elements", "selector": ".article > p > a", "label": "Support page in-text links" },
+      "steps": [
+        "Choose Dark and open Support in both frames.",
+        "Look at the links inside the article paragraphs (for example “volunteers.fosdem.org” and “volunteer documentation”).",
+        "Before: the links are blue and not underlined. After: the links are underlined."
+      ],
+      "expectedAfter": "In-text links are underlined in the dark theme, so they do not rely on colour alone; the link-in-text-block rule records no violation for this page."
     }
   ]
 }
