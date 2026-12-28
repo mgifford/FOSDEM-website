@@ -1,0 +1,235 @@
+# Accessibility annotation pilot: review pack
+
+This is the Phase 1 colour-contrast pilot for
+[issue #46](https://github.com/mgifford/FOSDEM-website/issues/46), in
+[draft PR #47](https://github.com/mgifford/FOSDEM-website/pull/47). It helps a reviewer answer
+**“where do I look to understand what this change improves?”** for the `contrast-links` comparison.
+
+It is an inspection and education layer over recorded evidence. It is not a scanner, a remediation
+overlay or a conformance audit. The public Pages site does not show this branch's viewer until the PR is
+merged; run the local build below, or use the artifact from the PR workflow.
+
+## Try it locally
+
+```sh
+npm ci --prefix tools/compare
+npx --prefix tools/compare playwright install chromium
+tools/compare/build.sh
+node tools/compare/test.mjs
+node tools/compare/viewer.test.mjs
+node tools/compare/serve.mjs
+```
+
+Open <http://127.0.0.1:8093/#variant=contrast-links&page=>. If the pinned Chromium cannot be downloaded,
+set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the two Node scripts.
+
+### What to look for, step by step
+
+1. **Off first.** Load the link above. Confirm **Show accessibility issues** is unchecked and the two
+   frames look the same as the normal comparison. No outlines, panel or extra controls are visible.
+2. **Turn it on with the keyboard.** Tab to **Show accessibility issues**, press Space. The panel
+   appears between the controls and the frames; the checkbox state reads **On**. The visible focus ring
+   stays on the checkbox.
+3. **Light Home.** The panel should show one finding, **Footer licence text and CC BY 4.0 link**. Press
+   **Locate selected issue** (or focus it and press Enter). The Before frame scrolls to the footer: the
+   licence paragraph and CC BY 4.0 link get numbered dashed outlines (the paragraph and link share
+   number 1). The After footer gets dotted **Compare** outlines. Focus stays on the button.
+4. **Previous/Next.** Focus **Next issue** or **Previous issue** and press Enter. The selection changes
+   in the list and detail; the status line says which issue was located; keyboard focus stays on the
+   Previous/Next button. There is no focusable overlay and no tab stop is added to either frame.
+5. **Dark Home.** Press **Dark** in Site theme. The only active Home finding becomes **Home page date line
+   and logo suffix**. Its two targets are outlined in Before; the two matching After targets are marked
+   **Compare**. The light finding is listed under “Recorded for other conditions — not highlighted in
+   this view” rather than silently disappearing.
+6. **Dark News, Practical or Support (and About in the older `contrast-links` snapshot).** Choose News
+   with Dark. **Current top-navigation link in dark theme** is added when that page has a current
+   top-navigation item. On a page without one, no marker is invented. The About entry is limited to
+   `contrast-links` because the newer `all` snapshot no longer has About in that top navigation.
+7. **Dark Calendar.** Choose Calendar with Dark. **Calendar in-text link relies on colour** points to
+   “the news feed” paragraph link. The detail names `link-in-text-block` and WCAG 1.4.1; the After
+   marker is neutral, not a claim that this specific element was re-tested. About, Practical and
+   Support have the same kind of in-text-link finding in dark mode (Practical excludes the standalone
+   transportation link, which axe does not flag because its paragraph has no surrounding text).
+8. **Light News and FAQ.** On News, a second finding **News list link colour** groups the news-list links
+   under one finding (all matching links are outlined with the same number). On FAQ, **FAQ contents
+   links** groups the four contents links. The footer finding is also present in the light theme.
+9. **Page, variant, width and theme changes.** Change the page or variant: stale outlines disappear.
+   Choose Phone or Tablet, or resize the window to 320 CSS pixels: markers follow element rectangles and
+   the detail states that this width has not been re-tested. The panel and controls reflow without
+   horizontal scrolling.
+10. **Off, then normal use.** Turn the checkbox off with Space. Every outline and the panel disappear;
+    links in both frames still receive normal clicks; scrolling still works. The URL loses
+    `issues=1`/`issue=…`, while the old `#variant=…&page=…` links still work.
+11. **Preferences.** Turn on forced colours in the browser/DevTools (or Windows High Contrast) and
+    reduce motion. Viewer chrome, focus rings and the dashed/dotted marker outlines remain visible;
+    the viewer has no animation to disable. The site frames themselves are not forced-colour
+    emulated by this lab.
+12. **Status and evidence.** Check the detail text for: source and verification status, the WCAG
+    criterion link, recorded conditions/browser/viewport, current view, measured colour values, the
+    snapshot SHAs, the “not a conformance claim” wording, and the stale-width warning. On the
+    unmerged site the expected snapshots are `contrast-links` before `e4c121c` / after `6038343`;
+    `all` before `f92a032` / after the resolved combined build.
+
+The fixture suite covers the failure paths that are hard to produce by hand: missing, ambiguous and
+invalid selectors, offscreen targets, unavailable or stale `results.json`, legacy count-only results,
+manual and region findings, repeated elements, iframe navigation/reload, sync scroll on/off, narrow
+viewport, forced colours and reduced motion.
+
+## Screenshots
+
+These were captured from the local built comparison (Chromium 159, 1280 px wide) after the colour
+contrast pilot was implemented. Each image includes the issue panel and the relevant part of the
+frames; the whole page length above the “What differs” section is shown.
+
+| State | Image |
+| --- | --- |
+| Off — Light Home, default | [issues-off.png](screenshots/issues-off.png) |
+| On — Light Home footer, after Locate | [issues-on-light-footer.png](screenshots/issues-on-light-footer.png) |
+| On — Dark Home date line and logo suffix | [issues-on-dark-home.png](screenshots/issues-on-dark-home.png) |
+| On — Dark News current top-navigation link | [issues-on-dark-active-nav.png](screenshots/issues-on-dark-active-nav.png) |
+| On — Dark Calendar in-text link distinction | [issues-on-dark-calendar-link.png](screenshots/issues-on-dark-calendar-link.png) |
+| On — Light News grouped news-list links | [issues-on-light-news-links.png](screenshots/issues-on-light-news-links.png) |
+
+The enabled screenshots show the numeric Before markers, the neutral **Compare** After markers, the
+selected finding list entry, and the explanatory detail. The disabled screenshot shows the same
+viewer with no annotation UI present.
+
+## Structured finding examples
+
+### An axe finding, as stored in `results.json`
+
+This is a real node from the `contrast-links` before result (lightly wrapped for this page; full records
+are in `_site/compare/results.json` after a build):
+
+```json
+{
+  "id": "axe:color-contrast:light:/:violation:4",
+  "source": "automated",
+  "status": "violation",
+  "engine": { "name": "axe-core", "version": "4.11.4" },
+  "rule": {
+    "id": "color-contrast",
+    "helpUrl": "https://dequeuniversity.com/rules/axe/4.11/color-contrast?application=playwright",
+    "wcagTags": ["wcag143"]
+  },
+  "impact": "serious",
+  "page": "/",
+  "theme": "light",
+  "siteTheme": "light",
+  "viewport": { "width": 1280, "height": 800 },
+  "target": [".license:nth-child(2)"],
+  "html": "<p class=\"license\">Content licensed <a href=\"https://creativecommons.org/licenses/by/4.0/deed.en\">CC BY 4.0</a>, … </p>",
+  "message": "Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+  "observed": {
+    "fgColor": "#7f7f7f", "bgColor": "#ffffff", "contrastRatio": 4,
+    "fontSize": "9.0pt (12px)", "fontWeight": "normal", "expectedContrastRatio": "4.5:1"
+  }
+}
+```
+
+`target` keeps axe's selector chain as an array (a frame/shadow chain can itself contain arrays). It is
+never joined into a string. `incomplete` results use the same shape with `status: "incomplete"` and are
+reported separately, not counted as violations. `details` still holds the human-readable summary lines
+for compatibility.
+
+### A manual annotation
+
+Manual annotations use the same manifest shape without needing a scanner result. This one is the
+manual-region fixture used by `viewer.test.mjs`; it is not added to the production manifest because it
+has no corresponding FOSDEM finding:
+
+```json
+{
+  "id": "manual-region",
+  "variants": ["contrast-links"],
+  "pages": [""],
+  "conditions": { "siteTheme": "light" },
+  "classification": "manual",
+  "priority": 10,
+  "title": "Manual region observation",
+  "description": "A manual finding that is independent of axe.",
+  "source": { "kind": "manual", "status": "reviewed" },
+  "rule": { "wcag": ["1.3.1"] },
+  "references": [
+    { "label": "WAI-ARIA Authoring Practices", "url": "https://www.w3.org/WAI/ARIA/apg/" }
+  ],
+  "beforeTarget": { "kind": "region", "selector": ".region", "label": "Region target" },
+  "afterTarget": { "kind": "region", "selector": ".region", "label": "Region target" },
+  "steps": ["Look at the element."],
+  "expectedAfter": "The fixture improves."
+}
+```
+
+The viewer labels it **Manual observation**, renders its supporting link, and does not demand an axe
+match. The other supported states are **violation** (a reviewer-confirmed automated finding),
+**needs-review** (an incomplete engine result or a potential issue that must not be called a
+violation), **enhancement** (not a WCAG failure), and **not tested in this view** when the recorded
+theme/condition does not match the current view. A `missing` target kind records an expected absence,
+such as a skip link that should not exist in Before.
+
+## Relationship to Sa11y
+
+Sa11y is a content-author QA tool: it runs over one rendered page, injects annotation buttons and
+tooltips next to content, reports page-level issues in a panel, and has an event-based custom-check API
+that accepts external findings (including an axe integration). Its custom finding shape is an element
+pointer plus content, type, inline/position and an optional dismissal key.
+
+We evaluated it and did not add it. Its annotation model is tied to content authors editing one page,
+and its annotations are inserted into the page being tested. In a Before/After lab that would change
+the frame DOM and accessibility tree, can affect tab order/layout/measured contrast, and conflicts with
+the rule that the tested pages stay untouched. It would also add a runtime dependency and a second
+scanner UI for a task that is about displaying known findings, not discovering more. Its useful ideas
+informed the design instead: locate by element rather than coordinates, keep the explanation next to
+the finding, and provide Previous/Next navigation. The lab's renderer uses a parent-owned overlay and
+its own small, dependency-free finding vocabulary. See
+[Sa11y custom checks](https://sa11y.netlify.app/developers/custom-checks/).
+
+## What could be reused in Drupal Core Lab
+
+The part worth reusing is the separation of **finding data → target resolution → visual presentation**,
+not the same-origin DOM calls:
+
+- The annotation fields (`id`, variant/page, conditions, source and status, classification, before/after
+  target kinds, steps, expected outcome, references) and the display-state vocabulary are
+  source-independent. Drupal's existing `lab-a11y-finding/1` records should remain authoritative; an
+  adapter should map their existing fields into this vocabulary rather than creating another finding
+  store.
+- The viewer chrome and interaction model—opt-in checkbox, accessible list, Previous/Next/Locate,
+  textual detail, explicit missing/ambiguous/untested/stale states and an inert parent overlay—can be
+  reused. The fixture tests describe the expected keyboard and cleanup behaviour.
+- `resolveTargets`/`drawIssueMarkers` in `index.html` are separate from the annotation data and detail
+  panel. FOSDEM's versions call same-origin `contentDocument`, `querySelectorAll` and `getClientRects`.
+  Drupal Core Lab's distinct origins cannot use those calls. An adapter would instead ask its existing
+  explicit-origin sync script for a bounded, read-only locator/geometry response, validate origin,
+  source window, side, variant and request ID, then feed rectangles to the same rendering primitives.
+  No wildcard messaging, arbitrary selector evaluation, shared npm package or cross-origin DOM access
+  is proposed here.
+- Drupal also needs more than FOSDEM: re-resolve after AJAX, dialogs and preference changes; use the
+  Lab's recorded states/checkpoints rather than assuming a static page; keep unrelated findings
+  distinguishable. The current viewer is not that adapter and no other repository was changed.
+
+## Unresolved limitations and unverified conditions
+
+- No real screen-reader session (VoiceOver, NVDA or JAWS) has been run. The text interface has
+  accessible names, labels and a live detail region tested in Chromium; actual AT announcements are
+  unverified.
+- Automated runs are Chromium only, at 1280×800 for the recorded axe evidence. The viewer checks a
+  320 CSS px viewport, forced colours and reduced motion for its own chrome, but it does not emulate
+  forced colours or reduced motion inside the FOSDEM frames and has not been tested in Firefox/Safari
+  or at browser zoom beyond the narrow viewport.
+- Annotations are representative, not an exhaustive inventory. New upstream findings such as the
+  Privacy Policy link and the new `hero-stats` links are intentionally not in the default pilot view;
+  the `all` comparison also contains axe findings without an annotation. A missing highlight is not a
+  clean bill of health.
+- The After marker is a neutral comparison location. “No matching violation recorded” is evidence from
+  the saved axe run at that snapshot and condition, not proof that the specific element was retested or
+  fixed.
+- The recorded conditions are a fresh profile at 1280×800 in Chromium 159 with axe-core 4.11.4. Any
+  other width, browser, theme or assistive technology is outside that evidence; the viewer shows a
+  warning when the width differs.
+- The manual finding is exercised by the fixture suite; there is no reviewed manual FOSDEM finding in
+  the production manifest yet. Behavioural/state-dependent variants (focus, skip link, hover/visited,
+  explicit Light choice) remain for Phase 2.
+- No Sa11y or other third-party annotation library or shared package is included.
+- The public GitHub Pages site still serves the main branch until the draft PR is merged; these
+  screenshots and performance claims come from the local built comparison and PR CI.

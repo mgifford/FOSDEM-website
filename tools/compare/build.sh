@@ -153,5 +153,6 @@ for v in variants:
 json.dump(out,open(sys.argv[3],"w"),indent=2)
 PY
 cp "$here/index.html" "$OUT/index.html"
+cp "$here/annotations.json" "$OUT/annotations.json"
 if [ -n "$failures" ]; then echo "FAILED variants:$failures" >&2; exit 1; fi
 echo "done: $OUT  (serve it at $PUBLIC_BASE/)"

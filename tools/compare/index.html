@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FOSDEM 2027 accessibility changes: before and after</title>
 <style>
-  :root { --bg:#fff; --fg:#111; --muted:#444; --line:#bbb; --panel:#f3f3f3; --accent:#0b5cad; --focus:#0b5cad }
+  :root { --bg:#fff; --fg:#111; --muted:#444; --line:#bbb; --panel:#f3f3f3; --accent:#0b5cad; --focus:#0b5cad; --marker-before:#b42318; --marker-after:#146c2e }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#161616; --fg:#eee; --muted:#bbb; --line:#555; --panel:#242424; --accent:#8ab4ff; --focus:#ffd54f }
+    :root { --bg:#161616; --fg:#eee; --muted:#bbb; --line:#555; --panel:#242424; --accent:#8ab4ff; --focus:#ffd54f; --marker-before:#ffb4a8; --marker-after:#8fe3a3 }
   }
   * { box-sizing: border-box }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif }
@@ -15,13 +15,25 @@
   h1 { font-size:1.25rem; margin:8px 0 } h2 { font-size:1rem; margin:0 0 4px }
   a { color:var(--accent) } :focus-visible { outline:3px solid var(--focus); outline-offset:2px }
   .controls { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:end; background:var(--panel); border-block:1px solid var(--line) }
+  .controls > div { min-width:0; max-width:100%; flex:1 1 16rem }
   fieldset { border:1px solid var(--line); margin:0; padding:4px 10px 6px } legend { font-size:.85rem; color:var(--muted); padding:0 4px }
   label { margin-right:8px } select, button { font:inherit; padding:3px 8px; color:var(--fg); background:var(--bg); border:1px solid var(--fg); border-radius:4px }
-  select { max-width:100% } button { cursor:pointer }
+  select { max-width:100% } .controls select { width:100% } button { cursor:pointer }
   .info { font-size:.95rem } .info p { margin:.25rem 0 } .badge { display:inline-block; padding:0 8px; border:1px solid var(--fg); border-radius:99px; font-size:.85rem }
   .panes { display:flex; gap:12px; padding:0 16px 12px; justify-content:center }
   .pane { flex:0 0 auto; width:var(--w, 50%); max-width:100% }
   iframe { width:100%; height:70vh; border:1px solid var(--line); background:#fff; display:block }
+  .frame-wrap { position:relative }
+  .marker-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2 }
+  .issue-mark { position:absolute; pointer-events:none }
+  .issue-outline { position:absolute; inset:0; border-radius:2px; outline:2px dashed var(--marker-before); outline-offset:4px; box-shadow:0 0 0 2px var(--bg), 0 0 0 5px var(--marker-before) }
+  .issue-mark[data-side=after] .issue-outline { outline:2px dotted var(--marker-after); box-shadow:0 0 0 2px var(--bg), 0 0 0 5px var(--marker-after) }
+  .issue-mark.is-selected .issue-outline { outline-width:3px; outline-offset:5px }
+  .issue-mark.is-selected[data-side=before] .issue-outline { box-shadow:0 0 0 2px var(--bg), 0 0 0 6px var(--marker-before) }
+  .issue-mark.is-selected[data-side=after] .issue-outline { box-shadow:0 0 0 2px var(--bg), 0 0 0 6px var(--marker-after) }
+  .issue-badge { position:absolute; left:0; transform:translateY(-100%); background:var(--marker-before); color:var(--bg); border:1px solid var(--bg); border-radius:3px; padding:0 .3em; font:bold .8rem/1.3 system-ui,sans-serif; white-space:nowrap }
+  .issue-mark[data-side=after] .issue-badge { background:var(--marker-after); border-color:var(--bg) }
+  .issue-mark.badge-below .issue-badge { transform:translateY(100%) }
   .status { font-size:.85rem; color:var(--muted); min-height:1.3em; padding:0 16px }
   .diff pre { background:var(--panel); border:1px solid var(--line); padding:8px; overflow:auto; max-height:50vh; margin:4px 0 0; font-size:.8rem }
   footer { font-size:.85rem; color:var(--muted) }
@@ -37,6 +49,31 @@
   .changes li[aria-current=true] { border:2px solid var(--accent) }
   .changes a.main { font-weight:bold } .changes p { margin:.25rem 0; font-size:.9rem }
   .changes .meta { color:var(--muted); font-size:.8rem }
+  .issues-option { flex:1 1 100%; border-top:1px solid var(--line); padding-top:6px }
+  .issues-option label { font-weight:bold }
+  .issues-option .note { display:inline; margin-left:8px }
+  #issues-panel { margin:10px 16px 0; padding:8px 12px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); font-size:.95rem }
+  #issues-panel[hidden] { display:none }
+  #issues-panel h2 { margin-bottom:2px } #issues-panel h3 { font-size:1rem; margin:.7rem 0 .2rem } #issues-panel h4 { font-size:.9rem; margin:.6rem 0 .1rem }
+  .issue-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0 }
+  .issue-controls button[disabled] { opacity:.6; cursor:not-allowed }
+  #issue-list { list-style:none; margin:6px 0; padding:0 }
+  .issue-item { border:1px solid var(--line); border-radius:5px; padding:6px 9px; margin:6px 0; background:var(--bg) }
+  .issue-item.is-selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) }
+  .issue-jump { text-align:left; width:100%; border:0; background:none; padding:0; font-weight:bold; color:var(--fg) }
+  .issue-num { display:inline-block; min-width:1.5em; color:var(--accent) }
+  .issue-item p { margin:.2rem 0; font-size:.85rem }
+  .issue-state { color:var(--muted) }
+  .issue-item[data-target-state=missing] .issue-state, .issue-item[data-target-state=ambiguous] .issue-state, .issue-item[data-target-state=unavailable] .issue-state { color:var(--fg); font-weight:bold }
+  .issue-detail { border-top:1px solid var(--line); margin-top:6px; padding-top:2px }
+  .issue-detail ul { margin:.2rem 0; padding-left:1.3rem }
+  .issue-detail code { overflow-wrap:anywhere }
+  .not-tested { margin:.4rem 0 0 } .not-tested li { margin:.15rem 0 }
+  @media (forced-colors: active) {
+    .issue-outline { outline-color:CanvasText !important; box-shadow:none !important }
+    .issue-badge { background:CanvasText; color:Canvas; border-color:Canvas }
+    :focus-visible { outline-color:Highlight }
+  }
   @media (max-width: 800px) { .panes { flex-direction:column } .pane { width:100% } }
 </style>
 </head>
@@ -75,6 +112,25 @@
   </fieldset>
   <label><input type="checkbox" id="syncscroll" checked> Sync scrolling</label>
   <label title="Rewrites the prefers-color-scheme: dark media query in both frames so it matches, as on a dark-mode OS. CSS only; the pages' scripts still see your real OS setting."><input type="checkbox" id="darkos"> Simulate a dark-mode OS (CSS only)</label>
+  <div class="issues-option">
+    <label for="show-issues"><input type="checkbox" id="show-issues" aria-describedby="issues-help"> Show accessibility issues</label>
+    <span class="note" id="issues-toggle-state">Off</span>
+    <p class="note" id="issues-help">Adds numbered outlines over the tested pages in this viewer; it does not change the pages themselves. Recorded findings only — not a site-wide audit.</p>
+  </div>
+</section>
+
+<section id="issues-panel" aria-labelledby="issues-h" hidden>
+  <h2 id="issues-h">Accessibility issues in Before</h2>
+  <p class="note" id="issues-note"></p>
+  <div class="issue-controls" role="group" aria-label="Issue navigation">
+    <button type="button" id="prev-issue">Previous issue</button>
+    <button type="button" id="next-issue">Next issue</button>
+    <button type="button" id="locate-issue">Locate selected issue</button>
+    <span class="note" id="issue-position"></span>
+  </div>
+  <ol id="issue-list"></ol>
+  <div class="issue-detail" id="issue-detail" aria-live="polite"></div>
+  <div id="issues-not-tested"></div>
 </section>
 
 <p class="status" id="status" role="status"></p>
@@ -82,11 +138,11 @@
 <div class="panes">
   <section class="pane" aria-labelledby="hb">
     <div class="panehead"><h2 id="hb">Before (upstream)</h2><a id="open-before" class="open" target="_blank" rel="noopener" href="before/">Open before in a new window</a></div>
-    <iframe id="before" title="Before: upstream"></iframe>
+    <div class="frame-wrap"><iframe id="before" title="Before: upstream"></iframe><div class="marker-layer" id="markers-before" aria-hidden="true"></div></div>
   </section>
   <section class="pane" aria-labelledby="ha">
     <div class="panehead"><h2 id="ha">After</h2><a id="open-after" class="open" target="_blank" rel="noopener" href="after/">Open after in a new window</a></div>
-    <iframe id="after" title="After: with the changes"></iframe>
+    <div class="frame-wrap"><iframe id="after" title="After: with the changes"></iframe><div class="marker-layer" id="markers-after" aria-hidden="true"></div></div>
   </section>
 </div>
 
@@ -116,13 +172,14 @@
   try { data = await (await fetch('variants.json', { cache: 'no-store' })).json(); }
   catch { $('intro').textContent = 'Could not load variants.json. This comparison was not built correctly.'; return; }
   const variants = data.variants;
-  const pageSel = $('page'), varSel = $('variant'), darkos = $('darkos');
+  const pageSel = $('page'), varSel = $('variant'), darkos = $('darkos'), showIssues = $('show-issues');
   const frames = { before: $('before'), after: $('after') };
+  const markerLayers = { before: $('markers-before'), after: $('markers-after') };
   const here = new URL('.', location.href);
   const current = () => variants.find((x) => x.slug === varSel.value);
   const baseOf = (side) => new URL(side === 'before' ? `before/${current().before_sha}/` : `after/${varSel.value}/`, here).pathname;
   const bySlug = (s) => variants.find((v) => v.slug === s || (v.aliases || []).includes(s));
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // Some variants (pull requests written for the old layout) have their own pages.
   const pagesFor = (v) => (v && v.pages) || PAGES;
@@ -142,10 +199,22 @@
   ensureOption(currentPath);
   pageSel.value = currentPath;
 
-  const hashFor = (slug, path = currentPath) => `#variant=${slug}&page=${encodeURIComponent(path)}${darkos.checked ? '&os=dark' : ''}`;
+  if (params.get('os') === 'dark') darkos.checked = true;
+  showIssues.checked = params.get('issues') === '1';
+  let selectedIssueId = params.get('issue') || null;
+
+  let syncing = false;
+  let annotations = null, annotationsLoaded = false, annotationsError = null;
+  let results = null, resultsLoaded = false, resultsError = null;
+  let activeIssues = [], notTestedIssues = [];
+  const annotationCleanups = [];
+  let markerFrame = 0;
+
+  const hashFor = (slug, path = currentPath, issue = slug === varSel.value ? selectedIssueId : null) =>
+    `#variant=${slug}&page=${encodeURIComponent(path)}${darkos.checked ? '&os=dark' : ''}` +
+    `${showIssues.checked ? '&issues=1' : ''}${showIssues.checked && issue ? `&issue=${encodeURIComponent(issue)}` : ''}`;
   const hash = (path = currentPath) => hashFor(varSel.value, path);
   const rel = (side, win) => win.location.pathname.startsWith(baseOf(side)) ? win.location.pathname.slice(baseOf(side).length) : null;
-  let syncing = false;
 
   // Make the OS-dark media query match inside a frame (same origin, so its stylesheets are readable).
   function simulateDarkOs(win) {
@@ -158,13 +227,12 @@
       }
     } catch {}
   }
-  if (params.get('os') === 'dark') darkos.checked = true;
 
   function renderList() {
     $('changes').innerHTML = variants.map((v) => {
       const pr = v.pr ? ` · <a href="${esc(v.pr)}">Forge pull request</a>` : '';
       const branch = v.ref && v.ref !== '-' && !v.forgePr ? ` · <a href="${esc(data.repo || '')}/tree/${esc(v.ref)}">Branch <code>${esc(v.ref)}</code></a>` : '';
-      return `<li data-slug="${esc(v.slug)}"><a class="main" href="${hashFor(v.slug, '')}">${esc(v.label)}</a>
+      return `<li data-slug="${esc(v.slug)}"><a class="main" href="${hashFor(v.slug, '', null)}">${esc(v.label)}</a>
         <p>${esc(v.description)}</p>
         <p class="meta">${v.files_changed} file${v.files_changed === 1 ? '' : 's'} differ${pr}${data.repo ? branch : ''}</p></li>`;
     }).join('');
@@ -185,14 +253,12 @@
     }
   }
 
-  let results = null;
-  fetch('results.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { results = j; describe(); }).catch(() => {});
-
   function resultCell(r) {
     if (r.errored) return `<strong>Unknown</strong>: ${esc(r.summary)}`;
     const detail = r.details && r.details.length
       ? `<details><summary>${r.details.length} finding${r.details.length === 1 ? '' : 's'}</summary><ul>${r.details.slice(0, 12).map((d) => `<li>${esc(d)}</li>`).join('')}${r.details.length > 12 ? `<li>and ${r.details.length - 12} more</li>` : ''}</ul></details>` : '';
-    return `<span class="pass">${r.pass ? 'Passes' : 'Fails'}</span>: ${esc(r.summary)}${detail}`;
+    const review = r.reviewCount ? ` <span class="note">${r.reviewCount} result${r.reviewCount === 1 ? '' : 's'} need manual review; not counted as violations.</span>` : '';
+    return `<span class="pass">${r.pass ? 'Passes' : 'Fails'}</span>: ${esc(r.summary)}${detail}${review}`;
   }
   function checksHtml(v) {
     const rec = results && results.results && results.results[v.slug];
@@ -200,14 +266,14 @@
     const hasCurrent = rec.checks.some((c) => c.current);
     const rows = rec.checks.map((c) => `<tr><td>${esc(c.title || c.id)}</td><td>${c.before ? resultCell(c.before) : ''}</td><td>${c.after ? resultCell(c.after) : ''}</td>${hasCurrent ? `<td>${c.current ? resultCell(c.current) : ''}</td>` : ''}</tr>`).join('');
     return `<h3>Automated checks</h3>
-      <p class="note">Recorded at build time in ${esc(results.browser)} on ${esc(results.generated.slice(0, 10))}, on exactly these two builds. Each check should fail on Before (it can see the problem) and pass on After. These are narrow mechanical checks, not a WCAG conformance test.</p>
+      <p class="note">Recorded at build time in ${esc(results.browser)} on ${esc(results.generated.slice(0, 10))}, on exactly these two builds. Each check should fail on Before (it can see the problem) and pass on After. These are narrow mechanical checks, not a WCAG conformance test. Turn on <em>Show accessibility issues</em> above to locate reviewed findings.</p>
       <table><caption class="note">Results for ${esc(v.label)}</caption><thead><tr><th scope="col">Check</th><th scope="col">Before</th><th scope="col">After</th>${hasCurrent ? `<th scope="col">Current upstream main (<code>${esc(data.upstream.sha)}</code>)</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function describe() {
     const v = current();
     $('intro').innerHTML = `Left: upstream <code>${v.before_sha}</code>. Right: <strong>${esc(v.label)}</strong> <code>${v.sha}</code>. Navigate in either frame; the other follows. The problem, steps to replicate and automated results are below the frames.`;
-    const deps = v.depends.length ? `<p>Depends on: ${v.depends.map(esc).join('; ')}.</p>` : '';
+    const deps = (v.depends || []).length ? `<p>Depends on: ${v.depends.map(esc).join('; ')}.</p>` : '';
     const steps = (v.steps || []).length ? `<h3>Steps to replicate</h3><ol>${v.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : '';
     const expected = v.expectedBefore || v.expectedAfter
       ? `<p><strong>Expect on Before:</strong> ${esc(v.expectedBefore || '')}</p><p><strong>Expect on After:</strong> ${esc(v.expectedAfter || '')}</p>` : '';
@@ -218,12 +284,619 @@
     fetch(`diffs/${v.slug}.txt`, { cache: 'no-store' }).then((r) => r.text()).then((t) => { $('diff').textContent = t; });
     markCurrent();
   }
+
+  // ---------- accessibility annotations and recorded evidence ----------
+
+  const WCAG = {
+    '1.4.3': { name: 'Contrast (Minimum)', level: 'AA', url: 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html' },
+    '1.4.1': { name: 'Use of Color', level: 'A', url: 'https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html' },
+  };
+  const normPath = (p = '') => {
+    let s = String(p).split(/[?#]/)[0].replace(/^\/+/, '');
+    if (s && !s.endsWith('/')) s += '/';
+    return s;
+  };
+  const pageResultPath = () => `/${normPath(currentPath)}`;
+
+  function wcagIds(a) {
+    const raw = (a.rule && a.rule.wcag) || [];
+    return raw.map((x) => typeof x === 'string' ? x : (x && (x.criterion || x.id))).filter(Boolean);
+  }
+  function wcagHtml(a) {
+    return wcagIds(a).map((id) => {
+      const info = WCAG[id];
+      if (!info) return `WCAG <code>${esc(id)}</code>`;
+      return `<a href="${esc(info.url)}">WCAG ${esc(id)} ${esc(info.name)} (${esc(info.level)})</a>`;
+    }).join(', ');
+  }
+  function referencesHtml(a) {
+    const refs = Array.isArray(a.references) ? a.references : [];
+    const items = refs.map((r) => {
+      const label = typeof r === 'string' ? r : r && r.label;
+      const raw = typeof r === 'string' ? r : r && r.url;
+      if (!raw) return '';
+      let url;
+      try {
+        const parsed = new URL(raw, location.href);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+        url = parsed.href;
+      } catch { return ''; }
+      return `<li><a href="${esc(url)}">${esc(label || raw)}</a></li>`;
+    }).filter(Boolean);
+    return items.length ? `<p><strong>Supporting links:</strong></p><ul class="references">${items.join('')}</ul>` : '';
+  }
+  function annotationTargets(a, side) {
+    const plural = a[`${side}Targets`];
+    const single = a[`${side}Target`];
+    const list = Array.isArray(plural) ? plural : (plural ? [plural] : (single ? [single] : []));
+    return list.map((t) => typeof t === 'string' ? { kind: 'element', selector: t } : (t || {}));
+  }
+  function conditionText(a) {
+    const labels = { siteTheme: 'site theme', osTheme: 'OS colour scheme' };
+    const entries = Object.entries(a.conditions || {});
+    return entries.length ? entries.map(([k, v]) => `${labels[k] || k} ${v}`).join(', ') : 'no recorded condition';
+  }
+  function effectiveSiteTheme() {
+    const doc = frameDoc('before') || frameDoc('after');
+    try {
+      const t = doc && doc.documentElement.getAttribute('data-theme');
+      if (t === 'light' || t === 'dark') return t;
+    } catch {}
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {}
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function conditionMismatch(a) {
+    const c = a.conditions || {};
+    if (c.siteTheme && c.siteTheme !== effectiveSiteTheme()) return `site theme ${c.siteTheme}`;
+    if (c.osTheme) {
+      const os = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (c.osTheme !== os) return `OS colour scheme ${c.osTheme}`;
+    }
+    return null;
+  }
+  function matchesVariant(a) {
+    if (Array.isArray(a.variants)) return a.variants.includes(varSel.value);
+    if (Array.isArray(a.checks)) return a.checks.some((c) => (current().checks || []).includes(c));
+    return false;
+  }
+  function matchesPage(a) {
+    if (!Array.isArray(a.pages) || a.pages.includes('*')) return true;
+    return a.pages.some((p) => normPath(p) === normPath(currentPath));
+  }
+  function issueType(a) {
+    if (a.classification === 'enhancement') return 'Enhancement';
+    if (a.classification === 'needs-review' || a.classification === 'incomplete') return 'Needs review — not a violation';
+    if (a.source && a.source.kind === 'manual') return 'Manual observation';
+    return 'Automated violation';
+  }
+  function sourceLabel(a) {
+    const s = a.source || {};
+    const parts = [];
+    if (s.kind) parts.push(String(s.kind));
+    if (s.status) parts.push(String(s.status));
+    if (s.rule) parts.push(`rule ${s.rule}`);
+    if (s.check) parts.push(`check ${s.check}`);
+    return parts.join(' · ') || 'annotation source not recorded';
+  }
+
+  // Evidence is looked up on the page currently shown and in the theme the annotation was reviewed
+  // for. It is never inferred from the annotation text, and missing results are not called a pass.
+  function evidenceFor(a, side) {
+    if (!resultsLoaded) return { state: 'loading' };
+    if (!results) return { state: 'unavailable', reason: resultsError || 'results.json was not recorded' };
+    const rec = results.results && results.results[varSel.value];
+    if (!rec) return { state: 'unavailable', reason: `no results were recorded for ${varSel.value}` };
+    const checkId = (a.source && a.source.check) || (a.evidence && a.evidence.check);
+    if (!checkId) return { state: 'not-required' };
+    const check = (rec.checks || []).find((c) => c.id === checkId);
+    if (!check) return { state: 'unavailable', reason: `check ${checkId} is not in results.json` };
+    const res = check[side];
+    if (!res) return { state: 'unavailable', reason: `no ${side} result for ${checkId}` };
+    const expected = side === 'before' ? current().before_full_sha : current().full_sha;
+    if (res.snapshot && expected && res.snapshot !== expected) {
+      return { state: 'stale', reason: `results describe snapshot ${String(res.snapshot).slice(0, 7)} but this side is ${String(expected).slice(0, 7)}` };
+    }
+    if (!Array.isArray(res.findings)) return { state: 'legacy', result: res };
+    const wantTheme = a.conditions && a.conditions.siteTheme;
+    const page = pageResultPath();
+    const matches = res.findings.filter((f) => f.status === 'violation' && f.page === page && (!wantTheme || (f.siteTheme || f.theme) === wantTheme));
+    const incomplete = res.findings.filter((f) => f.status === 'incomplete' && f.page === page && (!wantTheme || (f.siteTheme || f.theme) === wantTheme));
+    const ruleId = a.source && a.source.rule;
+    const ruleMatches = ruleId ? matches.filter((f) => f.rule && f.rule.id === ruleId) : matches;
+    const ruleIncomplete = ruleId ? incomplete.filter((f) => f.rule && f.rule.id === ruleId) : incomplete;
+    // Narrow the page-level evidence to the elements this annotation points at. The selector on
+    // the annotation and the selector axe recorded do not have to be the same string; compare the
+    // nodes they resolve to. If the annotation target cannot be resolved yet, keep the page evidence
+    // and let the target state report the missing/ambiguous case separately.
+    function narrow(list) {
+      const targets = annotationTargets(a, side);
+      if (!list.length || !targets.length) return list;
+      const doc = frameDoc(side);
+      const resolved = resolveTargets(side, targets);
+      const wanted = new Set(resolved.elements);
+      if (!doc || !wanted.size) return list;
+      let comparable = false;
+      const out = [];
+      for (const f of list) {
+        let hit = false;
+        for (const part of Array.isArray(f.target) ? f.target : [f.target]) {
+          if (typeof part !== 'string') continue;
+          comparable = true;
+          try {
+            for (const el of doc.querySelectorAll(part)) if (wanted.has(el)) { hit = true; break; }
+          } catch {}
+          if (hit) break;
+        }
+        if (hit) out.push(f);
+      }
+      return comparable ? out : list;
+    }
+    return {
+      state: 'ok', result: res, checkId, ruleId,
+      matches: narrow(ruleMatches),
+      incomplete: narrow(ruleIncomplete),
+    };
+  }
+  function observedText(f) {
+    const o = f.observed || {};
+    const parts = [];
+    if (o.fgColor && o.bgColor) parts.push(`foreground ${o.fgColor} on ${o.bgColor}`);
+    if (o.contrastRatio != null) parts.push(`measured ${o.contrastRatio}:1 (expected ${o.expectedContrastRatio || 'not recorded'})`);
+    if (o.fontSize) parts.push(`font ${o.fontSize}${o.fontWeight && o.fontWeight !== 'normal' ? `, ${o.fontWeight}` : ''}`);
+    return parts.join('; ');
+  }
+  function evidenceLine(a, side) {
+    const label = side === 'before' ? 'Before' : 'After';
+    if (a.source && a.source.kind === 'manual') return 'Manual observation — no scanner result is required or claimed.';
+    const ev = evidenceFor(a, side);
+    if (ev.state === 'loading') return `${label}: automated evidence is still loading.`;
+    if (ev.state === 'not-required') return `${label}: no scanner evidence is attached to this annotation.`;
+    if (ev.state === 'unavailable') return `${label}: automated evidence is unavailable (${esc(ev.reason)}).`;
+    if (ev.state === 'stale') return `${label}: automated evidence is stale — ${esc(ev.reason)}.`;
+    if (ev.state === 'legacy') return `${label}: this build only recorded the older count-based result, with no per-element findings.`;
+    const rule = ev.ruleId ? `axe ${ev.ruleId}` : 'automated';
+    if (side === 'before') {
+      if (ev.matches.length) {
+        const f = ev.matches[0];
+        const obs = observedText(f);
+        return `${label}: ${ev.matches.length} matching ${esc(rule)} node${ev.matches.length === 1 ? '' : 's'} on ${esc(ev.result.page || pageResultPath())}; ${esc(obs || 'observed values were not recorded')}.`;
+      }
+      if (ev.incomplete.length) return `${label}: ${ev.incomplete.length} incomplete result${ev.incomplete.length === 1 ? '' : 's'} need review; incomplete results are not counted as violations.`;
+      return `${label}: no matching ${esc(rule)} violation was recorded for this page and theme.`;
+    }
+    if (ev.matches.length) return `${label}: the saved results still record ${ev.matches.length} matching ${esc(rule)} node${ev.matches.length === 1 ? '' : 's'} on this page and theme.`;
+    if (ev.incomplete.length) return `${label}: no violation is recorded; ${ev.incomplete.length} incomplete result${ev.incomplete.length === 1 ? '' : 's'} still need review.`;
+    return `${label}: no matching ${esc(rule)} violation is recorded for this page and theme${ev.result && ev.result.pass ? ' (the check passes)' : ''}.`;
+  }
+  function testedText(a) {
+    const ev = evidenceFor(a, 'before');
+    const sample = ev.state === 'ok' ? (ev.matches[0] || ev.incomplete[0]) : null;
+    const bits = [];
+    if (results && results.browser) bits.push(results.browser);
+    const vp = (sample && sample.viewport) || (ev.state === 'ok' && ev.result && ev.result.viewport);
+    if (vp) bits.push(`${vp.width}×${vp.height}`);
+    if (sample) {
+      if (sample.theme) bits.push(`OS colour scheme ${sample.theme}`);
+      if (sample.siteTheme) bits.push(`site theme ${sample.siteTheme}`);
+      if (sample.engine) bits.push(`${sample.engine.name} ${sample.engine.version}`);
+    } else if (a.conditions && a.conditions.siteTheme) {
+      bits.push(`site theme ${a.conditions.siteTheme}`);
+    }
+    return bits.length ? bits.join(', ') : 'conditions were not recorded for this build';
+  }
+  function widthWarning(a) {
+    const ev = evidenceFor(a, 'before');
+    const sample = ev.state === 'ok' ? (ev.matches[0] || ev.incomplete[0]) : null;
+    const width = sample && sample.viewport && sample.viewport.width;
+    if (!width) return '';
+    const actual = Math.round(frames.before.getBoundingClientRect().width);
+    if (!actual || Math.abs(actual - width) <= 2) return '';
+    return `The frame is ${actual}px wide; the recorded check ran at ${width}px. This width has not been re-tested.`;
+  }
+  function currentViewText() {
+    const chosen = [...document.querySelectorAll('input[name=w]')].find((r) => r.checked);
+    const labels = { '50%': 'Half', '390px': 'Phone', '820px': 'Tablet' };
+    const width = Math.round(frames.before.getBoundingClientRect().width);
+    const os = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    let saved = '';
+    try { saved = localStorage.getItem('theme') || ''; } catch {}
+    return `OS colour scheme ${os}${saved ? `, site override ${saved}` : ', no stored site override'}; current site theme ${effectiveSiteTheme()}; ${labels[chosen && chosen.value] || (chosen && chosen.value) || 'unknown'} frame (${width}px measured)${darkos.checked ? '; dark-OS CSS simulation on' : ''}.`;
+  }
+  function frameDoc(side) {
+    try {
+      const doc = frames[side].contentDocument;
+      return doc && doc.documentElement ? doc : null;
+    } catch { return null; }
+  }
+
+  function resolveTargets(side, targets) {
+    const doc = frameDoc(side);
+    if (!doc) return { state: 'unavailable', message: 'the frame is still loading or is not same-origin', results: [], elements: [] };
+    if (!targets.length) return { state: 'none', message: 'no target was recorded', results: [], elements: [] };
+    const results = [];
+    for (const t of targets) {
+      if (!t || typeof t.selector !== 'string' || !t.selector) {
+        results.push({ target: t, state: 'invalid', message: 'no selector was supplied' });
+        continue;
+      }
+      let els;
+      try { els = [...doc.querySelectorAll(t.selector)]; }
+      catch { results.push({ target: t, state: 'invalid', message: `invalid selector: ${t.selector}` }); continue; }
+      const kind = t.kind || 'element';
+      if (kind === 'missing') {
+        if (!els.length) results.push({ target: t, state: 'missing-expected', message: 'absent as expected', elements: [] });
+        else results.push({ target: t, state: 'unexpected', message: `expected no match for ${t.selector}, found ${els.length}`, elements: els });
+        continue;
+      }
+      if (!els.length) { results.push({ target: t, state: 'missing', message: `target not found: ${t.selector}` }); continue; }
+      if (kind === 'element' || kind === 'region') {
+        if (els.length > 1) { results.push({ target: t, state: 'ambiguous', message: `selector matched ${els.length} elements; not choosing one arbitrarily: ${t.selector}` }); continue; }
+        results.push({ target: t, state: 'ok', elements: els });
+      } else if (kind === 'elements') {
+        results.push({ target: t, state: 'ok', elements: els });
+      } else {
+        results.push({ target: t, state: 'invalid', message: `unknown target kind: ${kind}` });
+      }
+    }
+    const bad = results.find((r) => !['ok', 'missing-expected'].includes(r.state));
+    if (!bad) return { state: 'ok', message: '', results, elements: results.flatMap((r) => r.state === 'ok' ? r.elements : []) };
+    return { state: bad.state, message: bad.message, results, elements: results.flatMap((r) => r.state === 'ok' ? r.elements : []) };
+  }
+  function targetStateText(side, res, visible) {
+    const label = side === 'before' ? 'Before' : 'After';
+    if (res.state === 'unavailable') return `${label}: the frame document is not readable (still loading or cross-origin).`;
+    if (res.state === 'invalid') return `${label}: invalid target — ${res.message}.`;
+    if (res.state === 'ambiguous') return `${label}: ambiguous target — ${res.message}.`;
+    if (res.state === 'missing') return `${label}: ${res.message}.`;
+    if (res.state === 'unexpected') return `${label}: unexpected target — ${res.message}.`;
+    if (res.state === 'none') return `${label}: no target is recorded for this finding.`;
+    if (!res.elements.length) return `${label}: no visible target.`;
+    if (!visible) return `${label}: target exists but is outside the visible part of the frame. Use Locate.`;
+    const n = res.elements.length;
+    return `${label}: ${n === 1 ? 'target highlighted' : `${n} target elements highlighted`} in the frame.`;
+  }
+  function updateIssueState(id, state, text) {
+    const item = [...document.querySelectorAll('#issue-list .issue-item')].find((li) => li.dataset.issueId === id);
+    if (!item) return;
+    item.dataset.targetState = state;
+    const el = item.querySelector('[data-state-for]');
+    if (el) el.textContent = text;
+  }
+  function clearMarkers() {
+    for (const layer of Object.values(markerLayers)) layer.replaceChildren();
+  }
+  function drawIssueMarkers(a, number, side, res, selected) {
+    let anyVisible = false;
+    const frame = frames[side], layer = markerLayers[side];
+    let win; try { win = frame.contentWindow; } catch { return false; }
+    if (!win) return false;
+    const fr = frame.getBoundingClientRect(), lr = layer.getBoundingClientRect();
+    const dx = fr.left - lr.left + frame.clientLeft, dy = fr.top - lr.top + frame.clientTop;
+    for (const el of res.elements) {
+      let rects;
+      try {
+        rects = [...el.getClientRects()];
+        const r = el.getBoundingClientRect();
+        if (!rects.length && r.width > 0 && r.height > 0) rects = [r];
+      } catch { continue; }
+      let badgePlaced = false;
+      for (const rect of rects) {
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        const visible = rect.bottom > 0 && rect.top < win.innerHeight && rect.right > 0 && rect.left < win.innerWidth;
+        if (!visible) continue;
+        anyVisible = true;
+        const mark = document.createElement('div');
+        mark.className = 'issue-mark' + (selected ? ' is-selected' : '');
+        mark.dataset.side = side;
+        mark.dataset.issue = a.id;
+        mark.style.left = `${dx + rect.left}px`;
+        mark.style.top = `${dy + rect.top}px`;
+        mark.style.width = `${rect.width}px`;
+        mark.style.height = `${rect.height}px`;
+        const outline = document.createElement('span');
+        outline.className = 'issue-outline';
+        mark.append(outline);
+        if (!badgePlaced) {
+          const badge = document.createElement('span');
+          badge.className = 'issue-badge';
+          badge.textContent = side === 'after' ? 'Compare' : String(number);
+          if (dy + rect.top < 24) mark.classList.add('badge-below');
+          mark.append(badge);
+          badgePlaced = true;
+        }
+        layer.append(mark);
+      }
+    }
+    return anyVisible;
+  }
+  function drawMarkers() {
+    clearMarkers();
+    if (!showIssues.checked) return;
+    activeIssues.forEach((a, i) => {
+      const res = resolveTargets('before', annotationTargets(a, 'before'));
+      const visible = drawIssueMarkers(a, i + 1, 'before', res, a.id === selectedIssueId);
+      updateIssueState(a.id, res.state === 'ok' && !visible && res.elements.length ? 'offscreen' : res.state,
+        targetStateText('before', res, visible));
+    });
+    const selected = activeIssues.find((a) => a.id === selectedIssueId);
+    if (selected) {
+      const targets = annotationTargets(selected, 'after');
+      if (targets.length) {
+        const res = resolveTargets('after', targets);
+        drawIssueMarkers(selected, 0, 'after', res, true);
+      }
+    }
+  }
+  function scheduleMarkers() {
+    if (!showIssues.checked) return;
+    if (markerFrame) cancelAnimationFrame(markerFrame);
+    markerFrame = requestAnimationFrame(() => { markerFrame = 0; drawMarkers(); });
+  }
+
+  function onAnnotation(target, type, handler, options) {
+    target.addEventListener(type, handler, options);
+    annotationCleanups.push(() => target.removeEventListener(type, handler, options));
+  }
+  function clearAnnotationListeners() {
+    while (annotationCleanups.length) {
+      const off = annotationCleanups.pop();
+      try { off(); } catch {}
+    }
+  }
+  function attachAnnotationListeners() {
+    clearAnnotationListeners();
+    onAnnotation(window, 'resize', scheduleMarkers);
+    for (const side of ['before', 'after']) {
+      try {
+        const win = frames[side].contentWindow;
+        if (win) onAnnotation(win, 'scroll', scheduleMarkers, { passive: true });
+        const doc = win && win.document;
+        if (doc && doc.documentElement) {
+          const observer = new MutationObserver(() => { refreshIssues(); scheduleMarkers(); });
+          observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+          annotationCleanups.push(() => observer.disconnect());
+        }
+      } catch {}
+    }
+    try {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = () => { refreshIssues(); scheduleMarkers(); };
+      mq.addEventListener('change', onChange);
+      annotationCleanups.push(() => mq.removeEventListener('change', onChange));
+    } catch {}
+  }
+
+  function htmlTargetList(a, side) {
+    const list = annotationTargets(a, side);
+    if (!list.length) return '<em>none recorded</em>';
+    return list.map((t) => {
+      const label = t.label ? `${esc(t.label)} — ` : '';
+      const sel = t.selector ? ` <code>${esc(t.selector)}</code>` : '';
+      const kind = t.kind && t.kind !== 'element' ? ` (${esc(t.kind)})` : '';
+      return `${label}${sel}${kind}`;
+    }).join('; ');
+  }
+  function setIssueNav() {
+    const none = activeIssues.length === 0;
+    for (const id of ['prev-issue', 'next-issue', 'locate-issue']) $(id).disabled = none;
+    if (none) { $('issue-position').textContent = ''; return; }
+    const i = activeIssues.findIndex((a) => a.id === selectedIssueId);
+    $('issue-position').textContent = i >= 0 ? `${i + 1} of ${activeIssues.length} selected` : `${activeIssues.length} findings`;
+  }
+  function renderIssueDetail() {
+    const i = activeIssues.findIndex((a) => a.id === selectedIssueId);
+    const box = $('issue-detail');
+    if (i < 0) { box.replaceChildren(); return; }
+    const a = activeIssues[i], v = current();
+    const afterRes = resolveTargets('after', annotationTargets(a, 'after'));
+    let afterState;
+    if (!annotationTargets(a, 'after').length) afterState = 'No After target is recorded; only Before can be highlighted.';
+    else if (afterRes.state === 'ok') afterState = 'After target found. It marks a comparison location, not proof that the issue is fixed.';
+    else if (afterRes.state === 'unavailable') afterState = `After target is not readable: ${afterRes.message}.`;
+    else afterState = `After target is not highlighted: ${afterRes.message}.`;
+    const steps = (a.steps || []).length ? `<h4>Try it</h4><ol>${a.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : '';
+    const expected = a.expectedAfter ? `<p><strong>Expected after:</strong> ${esc(a.expectedAfter)}</p>` : '';
+    const wcag = wcagHtml(a);
+    const refs = referencesHtml(a);
+    const warning = widthWarning(a);
+    const generated = results && results.generated ? results.generated.slice(0, 10) : 'unknown';
+    const checkId = (a.source && a.source.check) || (a.evidence && a.evidence.check) || '';
+    box.innerHTML = `<h3>${i + 1}. ${esc(a.title || a.id)}</h3>
+      <p class="note">${esc(issueType(a))} · ${esc(sourceLabel(a))}${wcag ? ` · ${wcag}` : ''}</p>
+      ${a.description ? `<p>${esc(a.description)}</p>` : ''}
+      ${refs}
+      <p><strong>Recorded conditions:</strong> ${esc(testedText(a))}.</p>
+      <p><strong>Current view:</strong> ${esc(currentViewText())}${warning ? ` <span class="note">${esc(warning)}</span>` : ''}</p>
+      <p><strong>Before evidence:</strong> ${evidenceLine(a, 'before')}</p>
+      <p><strong>After evidence:</strong> ${evidenceLine(a, 'after')}</p>
+      <p class="note">After marker: ${esc(afterState)}</p>
+      ${steps}${expected}
+      <p class="note">Before target: ${htmlTargetList(a, 'before')}. After target: ${htmlTargetList(a, 'after')}.</p>
+      <p class="note">Source: annotation <code>${esc(a.id)}</code> in <code>annotations.json</code>${checkId ? `; check <code>${esc(checkId)}</code> in the recorded results for ${esc(v.slug)}` : ''}. Snapshots: before <code>${esc(v.before_sha)}</code>, after <code>${esc(v.sha)}</code>; results generated ${esc(generated)}.</p>`;
+  }
+  function updateIssueSelection() {
+    document.querySelectorAll('#issue-list .issue-item').forEach((li) => {
+      const on = li.dataset.issueId === selectedIssueId;
+      li.classList.toggle('is-selected', on);
+      const btn = li.querySelector('.issue-jump');
+      if (btn) btn.setAttribute('aria-pressed', String(on));
+    });
+    setIssueNav();
+    renderIssueDetail();
+  }
+  function renderIssueList() {
+    const list = $('issue-list');
+    list.replaceChildren();
+    activeIssues.forEach((a, i) => {
+      const li = document.createElement('li');
+      li.className = 'issue-item';
+      li.dataset.issueId = a.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'issue-jump';
+      btn.setAttribute('aria-pressed', 'false');
+      const num = document.createElement('span');
+      num.className = 'issue-num';
+      num.textContent = `${i + 1}.`;
+      btn.append(num, document.createTextNode(` ${a.title || a.id}`));
+      btn.addEventListener('click', () => { locateIssue(a.id); });
+      const meta = document.createElement('p');
+      meta.className = 'note';
+      meta.textContent = `${issueType(a)} · ${sourceLabel(a)}${wcagIds(a).length ? ` · WCAG ${wcagIds(a).join(', ')}` : ''}`;
+      const state = document.createElement('p');
+      state.className = 'issue-state note';
+      state.dataset.stateFor = a.id;
+      state.textContent = 'Resolving target…';
+      li.append(btn, meta, state);
+      list.append(li);
+    });
+    setIssueNav();
+  }
+  function renderNotTested() {
+    const box = $('issues-not-tested');
+    box.replaceChildren();
+    if (!notTestedIssues.length) return;
+    const p = document.createElement('p');
+    p.className = 'note';
+    p.textContent = 'Recorded for other conditions — not highlighted in this view:';
+    const ul = document.createElement('ul');
+    ul.className = 'not-tested';
+    for (const a of notTestedIssues) {
+      const li = document.createElement('li');
+      li.textContent = `${a.title || a.id} — recorded with ${conditionText(a)} (current site theme: ${effectiveSiteTheme()}).`;
+      ul.append(li);
+    }
+    box.append(p, ul);
+  }
+  function refreshIssues(draw = true) {
+    if (!showIssues.checked) return;
+    $('issues-panel').hidden = false;
+    const note = $('issues-note');
+    if (!annotationsLoaded) {
+      activeIssues = []; notTestedIssues = [];
+      $('issue-list').replaceChildren(); $('issues-not-tested').replaceChildren(); $('issue-detail').replaceChildren();
+      note.textContent = 'Loading recorded accessibility annotations…';
+      setIssueNav();
+      return;
+    }
+    if (annotationsError) {
+      activeIssues = []; notTestedIssues = [];
+      $('issue-list').replaceChildren(); $('issues-not-tested').replaceChildren(); $('issue-detail').replaceChildren();
+      note.textContent = `Evidence unavailable: ${annotationsError}. No issue is highlighted.`;
+      setIssueNav();
+      return;
+    }
+    if (!annotations) {
+      activeIssues = []; notTestedIssues = [];
+      $('issue-list').replaceChildren(); $('issues-not-tested').replaceChildren(); $('issue-detail').replaceChildren();
+      note.textContent = 'No annotation manifest was loaded. No issue is highlighted.';
+      setIssueNav();
+      return;
+    }
+    const relevant = annotations.filter((a) => matchesVariant(a) && matchesPage(a));
+    const active = [], inactive = [];
+    for (const a of relevant) (conditionMismatch(a) ? inactive : active).push(a);
+    const order = (a, b) => ((a.priority ?? 1000) - (b.priority ?? 1000)) || (annotations.indexOf(a) - annotations.indexOf(b));
+    active.sort(order); inactive.sort(order);
+    activeIssues = active; notTestedIssues = inactive;
+    if (selectedIssueId && !active.some((a) => a.id === selectedIssueId)) selectedIssueId = null;
+    if (!selectedIssueId && active.length) selectedIssueId = active[0].id;
+    const v = current();
+    if (!annotations.length) {
+      note.textContent = 'No reviewed annotations are recorded in this build.';
+    } else if (!relevant.length) {
+      const forVariant = annotations.some((a) => matchesVariant(a));
+      note.textContent = forVariant
+        ? `No reviewed finding is recorded for /${currentPath} in this variant. A missing highlight does not mean the page is free of problems.`
+        : `No reviewed findings are recorded for “${v.label}”. This pilot starts with the contrast-links comparison.`;
+    } else if (!active.length) {
+      note.textContent = `No finding is highlighted in this view. ${inactive.length} recorded finding${inactive.length === 1 ? '' : 's'} need a different condition; see below.`;
+    } else {
+      note.textContent = `Showing ${active.length} reviewed finding${active.length === 1 ? '' : 's'} for this page in the ${effectiveSiteTheme()} site theme.` +
+        (inactive.length ? ` ${inactive.length} more recorded finding${inactive.length === 1 ? '' : 's'} ${inactive.length === 1 ? 'is' : 'are'} not tested in this view.` : '') +
+        ' These are recorded findings, not a conformance claim.';
+    }
+    if (resultsLoaded && !results) note.textContent += ` Automated results are unavailable (${resultsError || 'not recorded'}).`;
+    renderIssueList();
+    renderNotTested();
+    updateIssueSelection();
+    if (draw) scheduleMarkers();
+    history.replaceState(null, '', hash());
+  }
+
+  function selectIssue(id) {
+    if (!activeIssues.some((a) => a.id === id)) return;
+    selectedIssueId = id;
+    updateIssueSelection();
+    scheduleMarkers();
+    history.replaceState(null, '', hash());
+  }
+  function scrollElementIntoFrame(side, el) {
+    try {
+      const win = frames[side].contentWindow;
+      const rect = el.getBoundingClientRect();
+      const top = win.scrollY + rect.top - Math.max(16, Math.round(win.innerHeight * 0.2));
+      win.scrollTo({ top: Math.max(0, top), left: 0, behavior: 'instant' });
+    } catch {}
+  }
+  function locateIssue(id) {
+    if (id) {
+      if (!activeIssues.some((a) => a.id === id)) return;
+      selectedIssueId = id;
+      updateIssueSelection();
+    }
+    const a = activeIssues.find((x) => x.id === selectedIssueId);
+    if (!a) return;
+    const before = resolveTargets('before', annotationTargets(a, 'before'));
+    const after = resolveTargets('after', annotationTargets(a, 'after'));
+    let beforeEl = before.elements[0], afterEl = after.elements[0];
+    let moved = false;
+    if (beforeEl) { scrollElementIntoFrame('before', beforeEl); moved = true; }
+    if ((!beforeEl || !$('syncscroll').checked) && afterEl) { scrollElementIntoFrame('after', afterEl); moved = true; }
+    const i = activeIssues.indexOf(a);
+    $('status').textContent = moved
+      ? `Located issue ${i + 1} of ${activeIssues.length}: ${a.title || a.id}`
+      : `Could not locate issue ${a.title || a.id}: its target is missing, ambiguous or not readable in this view.`;
+    history.replaceState(null, '', hash());
+    scheduleMarkers();
+  }
+  function stepIssue(delta) {
+    if (!activeIssues.length) return;
+    let i = activeIssues.findIndex((a) => a.id === selectedIssueId);
+    if (i < 0) i = 0; else i = (i + delta + activeIssues.length) % activeIssues.length;
+    locateIssue(activeIssues[i].id);
+  }
+
+  function applyIssuesVisibility(updateHash) {
+    const on = showIssues.checked;
+    $('issues-toggle-state').textContent = on ? 'On' : 'Off';
+    $('issues-panel').hidden = !on;
+    if (on) {
+      attachAnnotationListeners();
+      refreshIssues();
+      scheduleMarkers();
+    } else {
+      clearAnnotationListeners();
+      clearMarkers();
+      activeIssues = []; notTestedIssues = []; selectedIssueId = null;
+      $('issue-list').replaceChildren(); $('issues-not-tested').replaceChildren(); $('issue-detail').replaceChildren();
+      $('issues-note').textContent = ''; $('issue-position').textContent = '';
+      setIssueNav();
+    }
+    if (updateHash) history.replaceState(null, '', hash());
+  }
+
   function load() {
+    clearMarkers();
     frames.before.src = baseOf('before') + currentPath;
     frames.after.src = baseOf('after') + currentPath;
     describe();
     updateOpenLinks();
     history.replaceState(null, '', hash());
+    if (showIssues.checked) refreshIssues(false);
   }
   pageSel.addEventListener('change', () => { currentPath = pageSel.value; load(); });
   varSel.addEventListener('change', () => {
@@ -232,7 +905,11 @@
     ensureOption(currentPath); pageSel.value = currentPath;
     load();
   });
-  darkos.addEventListener('change', () => { for (const f of Object.values(frames)) f.contentWindow.location.reload(); history.replaceState(null, '', hash()); });
+  darkos.addEventListener('change', () => {
+    for (const f of Object.values(frames)) { try { f.contentWindow.location.reload(); } catch {} }
+    history.replaceState(null, '', hash());
+    if (showIssues.checked) scheduleMarkers();
+  });
 
   // Links in the change list (and pasted deep links) change only the hash, so apply it here.
   window.addEventListener('hashchange', () => {
@@ -245,14 +922,27 @@
     if (currentPath === null) currentPath = v.startPage || '';
     ensureOption(currentPath); pageSel.value = currentPath;
     darkos.checked = p.get('os') === 'dark';
+    showIssues.checked = p.get('issues') === '1';
+    selectedIssueId = p.get('issue') || null;
+    applyIssuesVisibility(false);
     load();
     $('status').textContent = `Showing: ${v.label}`;
   });
 
   for (const [side, f] of Object.entries(frames)) {
     f.addEventListener('load', () => {
-      let path; try { path = rel(side, f.contentWindow); } catch { return; }
-      if (path === null) return;
+      let path;
+      try { path = rel(side, f.contentWindow); }
+      catch {
+        $('status').textContent = `The ${side} frame is no longer same-origin; page sync and issue outlines are unavailable.`;
+        if (showIssues.checked) { refreshIssues(); scheduleMarkers(); }
+        return;
+      }
+      if (path === null) {
+        $('status').textContent = `The ${side} frame left the comparison folder; page sync is paused.`;
+        if (showIssues.checked) { refreshIssues(); scheduleMarkers(); }
+        return;
+      }
       currentPath = path;
       ensureOption(path); pageSel.value = path;
       const otherSide = side === 'before' ? 'after' : 'before', other = frames[otherSide];
@@ -273,23 +963,49 @@
           }
         }, { passive: true });
       } catch {}
+      if (showIssues.checked) {
+        attachAnnotationListeners();
+        refreshIssues();
+      }
     });
   }
 
   document.querySelectorAll('button[data-theme]').forEach((b) => b.addEventListener('click', () => {
     const t = b.dataset.theme;
     try { t ? localStorage.setItem('theme', t) : localStorage.removeItem('theme'); } catch {}
-    for (const f of Object.values(frames)) f.contentWindow.location.reload();
+    for (const f of Object.values(frames)) { try { f.contentWindow.location.reload(); } catch {} }
     $('status').textContent = t ? `Theme set to ${t} in both frames` : 'Theme follows the OS in both frames';
   }));
   document.querySelectorAll('input[name=w]').forEach((r) => r.addEventListener('change', () => {
     document.querySelectorAll('.pane').forEach((p) => p.style.setProperty('--w', r.value));
+    if (showIssues.checked) refreshIssues();
   }));
+  showIssues.addEventListener('change', () => { applyIssuesVisibility(true); });
+  $('prev-issue').addEventListener('click', () => stepIssue(-1));
+  $('next-issue').addEventListener('click', () => stepIssue(1));
+  $('locate-issue').addEventListener('click', () => locateIssue(selectedIssueId));
+
+  fetch('results.json', { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then((j) => { results = j; resultsError = null; })
+    .catch((e) => { results = null; resultsError = e.message || 'results.json could not be loaded'; })
+    .then(() => { resultsLoaded = true; describe(); refreshIssues(); scheduleMarkers(); });
+
+  fetch('annotations.json', { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then((j) => {
+      if (!Array.isArray(j.annotations)) throw new Error("annotations.json has no 'annotations' array");
+      annotations = j.annotations; annotationsError = null;
+    })
+    .catch((e) => { annotations = null; annotationsError = e.message || 'annotations.json could not be loaded'; })
+    .then(() => { annotationsLoaded = true; refreshIssues(); scheduleMarkers(); });
 
   $('provenance').innerHTML = `Upstream <a href="${esc(data.upstream.url.replace(/\.git$/, ''))}/commit/${esc(data.upstream.full_sha)}"><code>${data.upstream.sha}</code></a> (${data.upstream.date}). Pretalx data <code>${esc(data.data.event)}</code> fetched ${esc(data.data.fetched)}, sha256 <code>${data.data.sha256.slice(0, 12)}</code>. ${esc(data.hugo)}.`;
   renderList();
   load();
+  applyIssuesVisibility(false);
 })();
 </script>
+
 </body>
 </html>

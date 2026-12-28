@@ -68,6 +68,114 @@ computed focus outlines, hover styles, native skip-link behaviour). They are not
 Browsers hide `:visited` from scripts, so the visited-colour check reads the declared colour instead of
 the rendered one.
 
+`contrast-links` also keeps the per-node evidence it used to count a result: `before.findings` and
+`after.findings` in `results.json`. Each record has the raw axe selector chain (`target`, not a joined
+string), rule id and WCAG tags, impact, the failure message, measured values such as contrast ratio and
+foreground/background colour, page path, OS colour scheme, effective site theme, viewport and axe
+version. `incomplete` axe results are stored with `status: "incomplete"` and are never counted as
+violations. Each side also records the snapshot SHA it describes, the engine version and a review count.
+`pass`, `summary` and `details` are unchanged, so older results and other checks keep working.
+
+## Show accessibility issues (contrast-links pilot)
+
+The viewer has an opt-in **Show accessibility issues** checkbox above the frames. It is off by default.
+When on, it reads `tools/compare/annotations.json` (copied to `annotations.json` by the build) and the
+recorded findings in `results.json`, then:
+
+- lists the reviewed findings for the selected variant, page and site theme, with Previous, Next and
+  Locate;
+- draws numbered, non-interactive outlines in the parent page over visible targets in Before, and a
+  neutral dotted "Compare" outline for the matching After target of the selected finding;
+- explains the issue, its source, WCAG criterion, recorded conditions, current view, expected
+  improvement and matching recorded evidence; and
+- keeps a deep link: `#variant=contrast-links&page=&issues=1&issue=contrast-footer-license`.
+  All old `#variant=…&page=…` links and aliases still work; the extra parameters are optional.
+
+The overlays live in a `pointer-events: none; aria-hidden="true"` layer owned by the viewer. They do not
+change the tested site's DOM, tab order, focus indicator or layout. Turning the toggle off removes the
+markers and the annotation-specific scroll, resize, theme and media listeners.
+
+This is recorded evidence, not a scanner and not a conformance audit. A missing highlight means there is
+no reviewed finding for this view, not that the page is fine. The viewer distinguishes no annotations,
+wrong conditions (the finding is listed as not tested), a missing selector, an ambiguous selector, an
+invalid selector, an offscreen target, unavailable results, stale results and legacy count-only results.
+It shows the tested viewport/browser/theme separately from the current frame width and theme, and says
+when the current width has not been tested.
+
+See [ANNOTATION-REVIEW.md](ANNOTATION-REVIEW.md) for screenshots, the manual review walk-through,
+structured axe and manual examples, the Sa11y evaluation, Drupal Core Lab reuse notes and the
+unverified conditions.
+
+### Add a finding
+
+Add an entry to `annotations.json` (schema version 1):
+
+```json
+{
+  "id": "contrast-footer-license",
+  "variants": ["contrast-links", "all"],
+  "pages": ["*"],
+  "conditions": { "siteTheme": "light" },
+  "classification": "violation",
+  "priority": 10,
+  "title": "Footer licence text and CC BY 4.0 link",
+  "description": "What is wrong and where, in plain language.",
+  "source": { "kind": "axe", "check": "contrast-links", "rule": "color-contrast", "status": "reviewed" },
+  "rule": { "wcag": ["1.4.3"] },
+  "beforeTargets": [
+    { "kind": "element", "selector": "footer .license:first-of-type", "label": "Licence paragraph" },
+    { "kind": "element", "selector": "footer .license a", "label": "CC BY 4.0 link" }
+  ],
+  "afterTargets": [{ "kind": "element", "selector": "footer .license a", "label": "CC BY 4.0 link" }],
+  "steps": ["Choose Light and inspect the footer."],
+  "expectedAfter": "The link meets the contrast threshold and axe records no violation."
+}
+```
+
+- `id` is stable and appears in deep links; `variants` (or `checks`) and `pages` select where it is
+  relevant. `pages` accepts `"*"`, `""` for Home and paths such as `"news/"`. `conditions.siteTheme`
+  must match the effective site theme; a non-matching finding is listed as not tested, not hidden.
+- A target is an element, a `region`, a list of `elements` (used for a group such as every news-list
+  link) or `missing`. An `element`/`region` selector must match exactly one node; multiple matches are
+  reported as ambiguous and nothing is highlighted. Missing, invalid and ambiguous targets are all
+  explicit states.
+- `beforeTarget`/`afterTarget` (one) and `beforeTargets`/`afterTargets` (one or more) are both
+  accepted. Give different selectors on either side if the fix changed the DOM.
+- `source.kind` can be `axe`, `manual` or another adapter name. `classification` is `violation`,
+  `needs-review`, `enhancement` or `manual`; `manual` is shown as a manual observation and needs no
+  scanner result. `source.status` is displayed with the source. Never map an incomplete axe result to
+  `violation`.
+- Optional `references` are `{ "label": "…", "url": "https://…" }` links to supporting evidence. `steps`
+  carries any interaction prerequisite; the viewer does not perform the interaction for the reviewer.
+- Add steps a person can follow and a measurable expected result. Do not copy contrast ratios from
+  variant prose: the viewer shows the measured values from the matching evidence.
+
+Verify every selector against both built themes and both sides before marking it reviewed. Run the
+comparison build and automated checks, then the viewer fixtures:
+
+```sh
+node tools/compare/test.mjs
+node tools/compare/viewer.test.mjs
+```
+
+`viewer.test.mjs` builds a tiny fixture comparison around the real `index.html`; it does not need a
+full site build. It covers the keyboard toggle, Previous/Next/Locate, page/variant/theme filtering,
+iframe navigation and reload, sync scroll on/off, offscreen/missing/ambiguous/invalid targets,
+multiple matches, manual and region annotations, unavailable/stale/legacy evidence, old deep links,
+narrow viewports, forced colours, reduced motion, and cleaning up when the toggle is switched off.
+Locally, set `CHROMIUM_PATH=/path/to/chrome` if the pinned Playwright Chromium cannot be downloaded.
+
+### Adapt another scanner
+
+Keep `pass`, `summary` and `details`, and add `findings` to the check's before/after result in
+`checks.mjs` (or add a new check). A finding is an ordinary object: `source: "automated"`, `status`
+(`"violation"` or `"incomplete"`), `engine: { name, version }`, `rule` with `id`/`helpUrl`/`tags`,
+`impact`, `page` (leading slash), `theme`, `siteTheme`, `viewport`, `target` as the scanner's selector
+chain array, `html`, `message`, and `observed`. `test.mjs` adds the snapshot SHA to each side. The
+viewer matches evidence by `source.check`, `source.rule`, page and theme, then narrows it to the nodes
+the annotation targets resolve to; selectors do not have to be spelled the same way. A manual entry is
+independent of this shape.
+
 ## Add a change
 
 ```sh
@@ -98,7 +206,9 @@ opens a pull request (or an issue if the merge conflicts).
 - The old Playwright/axe/Guidepup suite from the 2026 fork is not ported to this site yet.
 - Each side can be opened without the frame with the "Open in a new window" links, which follow the
   page you are on. The dark-OS simulation applies only inside the frames.
-- No forced-colours, reduced-motion or contrast-preference scenarios yet (see `TODO.md`).
+- The viewer chrome and markers respond to forced colours and reduced motion, but the underlying site
+  frames are not emulated with forced colours, reduced motion or contrast preferences yet (see
+  `TODO.md`).
 
 ## Hugo version compatibility
 
