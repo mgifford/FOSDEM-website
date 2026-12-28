@@ -299,6 +299,8 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 5000 });
     ok('Space toggles the native checkbox on', await page.locator('#show-issues').isChecked());
+    ok('the checkbox is exposed as a named checkbox', await page.getByRole('checkbox', { name: 'Show accessibility issues' }).count() === 1);
+    ok('finding buttons expose their names to assistive technology', await page.getByRole('button', { name: /Visible automated issue/ }).count() === 1);
     ok('the panel appears above the frames', await page.locator('#issues-panel').isVisible());
     ok('grouped findings are listed', (await page.locator('#issue-list .issue-item').count()) === 7);
     ok('the first finding makes the toggle state clear', (await page.locator('#issues-toggle-state').innerText()) === 'On');
@@ -314,6 +316,8 @@ try {
     ok('the offscreen state is in the list', (await page.locator('#issue-list').innerText()).includes('outside the visible part'));
     eq('the first issue is selected by default', await page.locator('#issue-list .issue-item').first().locator('.issue-jump').getAttribute('aria-pressed'), 'true');
     eq('After shows one comparison marker for the selected finding', await markers(page, 'after'), 1);
+    eq('Before markers carry a number, not just colour', await page.locator('#markers-before .issue-mark[data-issue="auto-visible"] .issue-badge').innerText(), '1');
+    eq('After markers use the neutral Compare label', await page.locator('#markers-after .issue-mark .issue-badge').first().innerText(), 'Compare');
     const detail = await page.locator('#issue-detail').innerText();
     ok('detail names the evidence source and rule', detail.includes('Automated violation') && detail.includes('axe') && detail.includes('color-contrast'));
     ok('detail names the WCAG criterion', detail.includes('WCAG 1.4.3'));
