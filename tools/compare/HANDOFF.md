@@ -2,6 +2,34 @@
 
 Written after Phase 1 shipped. Start here in a new session.
 
+## Phase 2 implementation (branch `lab/issue-46-phase2`)
+
+The plan below was implemented on the lab branch after syncing `main` to `upstream/main`:
+
+- `annotations.test.mjs` resolves every annotation target in the real built
+  `before/<sha>` and `after/<slug>` pages in Chromium, checks the recorded site theme and OS
+  condition, covers every automated check with an annotation, and uses real Tab presses to prove a
+  `state: "focus"` target is clipped before focus and revealed after it. Pages workflow runs it
+  after `test.mjs`.
+- `annotations.json` is schema version 2 with 15 reviewed findings. New: two focus-visible
+  findings, one skip-link finding, one hover/visited enhancement and one light-choice finding.
+  New annotations also apply to `all`, where the merged snapshots contain the relevant targets.
+- New optional manifest fields: `interaction` (`kind` + `summary`); target `state: "focus"`;
+  target `outset`; and `conditions.osThemeSimulation: "css-only"`, an explicit opt-in for the
+  CSS-only dark-OS simulation. The viewer now distinguishes loading from a missing target, refuses
+  to mark clipped targets, re-resolves after real focus events and keeps an annotation outline
+  outside the site's focus ring.
+- `viewer.test.mjs` adds fixture cases for the focus state, marker outset, simulated-OS condition
+  and loading state. The README and `ANNOTATION-REVIEW.md` describe the new fields, steps and
+  screenshots.
+
+Run locally after the changes: `tools/compare/build.sh`, `node tools/compare/test.mjs`,
+`node tools/compare/annotations.test.mjs`, `node tools/compare/viewer.test.mjs` and
+`python3 tools/compare/validate.py _site` (after copying `pages-index.html` to `_site/index.html`).
+They passed on 2026-12-28 with Chromium 159 and the rebuilt snapshots. Manual VoiceOver/NVDA,
+Firefox/WebKit, forced-colours simulation of the site frames and real browser zoom were still
+not run. The rest of this file is the original Phase 2 plan and its background.
+
 ## Status
 
 - **Issue:** [FOSDEM-website#46](https://github.com/mgifford/FOSDEM-website/issues/46) is still
@@ -10,12 +38,12 @@ Written after Phase 1 shipped. Start here in a new session.
   `main` as `c6dd1ad`. The feature branch was deleted.
 - **Live:** <https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>.
   The Pages workflow built, tested, deployed and validated this after the merge.
-- **Covered:** 10 reviewed findings for `contrast-links` (and the matching `all` findings):
+- **Covered in Phase 1:** 10 reviewed findings for `contrast-links` (and the matching `all` findings):
   footer licence text/CC BY link, news-list links, FAQ contents links, dark-themed hero date and
   logo suffix, dark current top-navigation links (including the older About nav item), and
   dark in-text links on Calendar, About, Practical and Support.
-- **Not yet covered:** `focus-visible`, `skipto`, `link-states`, `light-choice`; consequently the
-  `all` variant currently carries only the contrast annotations, not the union of all four changes.
+- **Covered in Phase 2:** `focus-visible`, `skipto`, `link-states`, `light-choice`, and the union
+  of the four merged changes in `all` (see the implementation note above).
 - **Still unverified:** real screen-reader output, non-Chromium engines, forced-colours /
   reduced-motion emulation of the site frames, and real browser zoom beyond the 320px reflow check.
 
@@ -65,7 +93,7 @@ Local environment notes from the rollout (not needed in CI):
 - The sandbox could not write Go's default cache; `GOCACHE=/tmp/fosdem-go-build` made the legacy
   `light-choice` builds succeed.
 - The Playwright browser download could not create `~/Library/Caches/ms-playwright/__dirlock`.
-  The two Node test scripts accept `CHROMIUM_PATH`; for example
+  The Node test scripts accept `CHROMIUM_PATH`; for example
   `CHROMIUM_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'`.
 - `build.sh` replaces `_site/compare` wholesale. The Pages workflow runs the landing-page copy
   before `validate.py`; locally `validate.py` fails with `missing _site/index.html` if you skip it.

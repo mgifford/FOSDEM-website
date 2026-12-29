@@ -76,7 +76,7 @@ version. `incomplete` axe results are stored with `status: "incomplete"` and are
 violations. Each side also records the snapshot SHA it describes, the engine version and a review count.
 `pass`, `summary` and `details` are unchanged, so older results and other checks keep working.
 
-## Show accessibility issues (contrast-links pilot)
+## Show accessibility issues
 
 The viewer has an opt-in **Show accessibility issues** checkbox above the frames. It is off by default.
 When on, it reads `tools/compare/annotations.json` (copied to `annotations.json` by the build) and the
@@ -95,12 +95,48 @@ The overlays live in a `pointer-events: none; aria-hidden="true"` layer owned by
 change the tested site's DOM, tab order, focus indicator or layout. Turning the toggle off removes the
 markers and the annotation-specific scroll, resize, theme and media listeners.
 
-This is recorded evidence, not a scanner and not a conformance audit. A missing highlight means there is
-no reviewed finding for this view, not that the page is fine. The viewer distinguishes no annotations,
-wrong conditions (the finding is listed as not tested), a missing selector, an ambiguous selector, an
-invalid selector, an offscreen target, unavailable results, stale results and legacy count-only results.
-It shows the tested viewport/browser/theme separately from the current frame width and theme, and says
-when the current width has not been tested.
+Annotations cover the Phase 1 colour-contrast findings and the Phase 2 findings for
+`focus-visible`, `skipto`, `link-states`, `light-choice` and their union in `all`. They are
+representative, not an inventory: a missing highlight means there is no reviewed finding for this
+view, not that the page is fine. This is recorded evidence, not a scanner and not a conformance audit.
+The viewer distinguishes no annotations, wrong conditions (the finding is listed as not tested), a
+missing selector, an ambiguous selector, an invalid selector, an offscreen target, a clipped or
+focus-only target, a frame that is still loading, unavailable results, stale results and legacy
+count-only results. It shows the tested viewport/browser/theme separately from the current frame
+width and theme, and says when the current width has not been tested.
+
+### Behavioural findings and state
+
+Some findings only make sense after a reviewer acts on the frame. The viewer never performs that
+action: it shows the instruction and reacts to the real state that follows.
+
+- `interaction` is an optional object: `{ "kind": "keyboard" | "pointer" | "history" | "preference",
+  "summary": "…" }`. The summary is rendered as an interaction instruction in the detail. Keyboard
+  focus is not mirrored between the frames, so say which frame to test.
+- A target can add `"state": "focus"`. That means the target is clipped until it receives keyboard
+  focus, as with the After skip link (`clip-path: inset(50%)` until `:focus`). The viewer reports it
+  as hidden until focused and draws no marker; a `focusin` listener re-resolves after a real Tab
+  press, so the marker appears only while the link is focused and disappears again after focus leaves.
+  Do not use this state to fake focus; tests use real Tab presses.
+- A target can add `"outset": 8` to expand its marker box by that many pixels. The `focus-visible`
+  findings use this so their numbered annotation outline sits outside the site's 3px focus ring and
+  does not cover or imitate the real indicator.
+- `conditions.osTheme: "dark"` normally compares against the real OS preference. Adding
+  `"osThemeSimulation": "css-only"` opts a finding into also matching the **Simulate a dark-mode
+  OS** checkbox. That checkbox rewrites the `prefers-color-scheme` CSS only; page scripts still read
+  the real setting, and the viewer says so in **Current view**. Only the historical `light-choice`
+  finding opts in, because its bug is entirely inside that CSS media query. Other findings are not
+  satisfied by the simulation.
+- **Recorded conditions** labels actual and simulated values separately. A finding for a different
+  site theme or OS condition is listed under “not highlighted in this view”, never silently hidden.
+- A missing target is only reported after the frame has loaded. While a frame is unfinished its
+  targets say **the frame has not finished loading; the target has not been checked yet**.
+
+`tools/compare/annotations.test.mjs` resolves every target against each variant's real built
+`before/<sha>` and `after/<slug>` pages in Chromium, in the condition it was reviewed for. It fails
+on an invalid, missing, ambiguous or clipped default target, on a wrong viewport/theme condition,
+when a `state: "focus"` target is not revealed by real Tab presses, and when an automated check has
+no annotation in that variant. Run it after `test.mjs`.
 
 See [ANNOTATION-REVIEW.md](ANNOTATION-REVIEW.md) for screenshots, the manual review walk-through,
 structured axe and manual examples, the Sa11y evaluation, Drupal Core Lab reuse notes and the
@@ -141,10 +177,19 @@ Add an entry to `annotations.json` (schema version 1):
   explicit states.
 - `beforeTarget`/`afterTarget` (one) and `beforeTargets`/`afterTargets` (one or more) are both
   accepted. Give different selectors on either side if the fix changed the DOM.
+- A target can add `"state": "focus"` (clipped until focused; only for a single `element` or
+  `region`) and `"outset": 8` (pixels added around the marker rectangle). Add a top-level
+  `interaction: { "kind": "keyboard", "summary": "Press Tab in each frame…" }` so the prerequisite is
+  structured, not only prose in `steps`.
+- A finding whose cause is only a CSS media query can record
+  `"conditions": { "siteTheme": "light", "osTheme": "dark", "osThemeSimulation": "css-only" }`.
+  Anything less explicit must not match the CSS-only OS simulation.
 - `source.kind` can be `axe`, `manual` or another adapter name. `classification` is `violation`,
   `needs-review`, `enhancement` or `manual`; `manual` is shown as a manual observation and needs no
-  scanner result. `source.status` is displayed with the source. Never map an incomplete axe result to
-  `violation`.
+  scanner result. A manual-evidence finding with classification `violation` is labelled **Reviewed
+  violation**, distinct from an **Automated violation** and from **Enhancement — not a violation** or
+  **Needs review — not a violation**. `source.status` is displayed with the source. Never map an
+  incomplete axe result to `violation`.
 - Optional `references` are `{ "label": "…", "url": "https://…" }` links to supporting evidence. `steps`
   carries any interaction prerequisite; the viewer does not perform the interaction for the reviewer.
 - Add steps a person can follow and a measurable expected result. Do not copy contrast ratios from
@@ -155,6 +200,7 @@ comparison build and automated checks, then the viewer fixtures:
 
 ```sh
 node tools/compare/test.mjs
+node tools/compare/annotations.test.mjs
 node tools/compare/viewer.test.mjs
 ```
 
@@ -162,7 +208,9 @@ node tools/compare/viewer.test.mjs
 full site build. It covers the keyboard toggle, Previous/Next/Locate, page/variant/theme filtering,
 iframe navigation and reload, sync scroll on/off, offscreen/missing/ambiguous/invalid targets,
 multiple matches, manual and region annotations, unavailable/stale/legacy evidence, old deep links,
-narrow viewports, forced colours, reduced motion, and cleaning up when the toggle is switched off.
+focus-only targets revealed and hidden by real Tab presses, the marker outset, the CSS-only OS
+simulation condition, an unfinished frame's loading state, narrow viewports, forced colours,
+reduced motion, and cleaning up when the toggle is switched off.
 Locally, set `CHROMIUM_PATH=/path/to/chrome` if the pinned Playwright Chromium cannot be downloaded.
 
 ### Adapt another scanner
