@@ -30,6 +30,32 @@ They passed on 2026-12-28 with Chromium 159 and the rebuilt snapshots. Manual Vo
 Firefox/WebKit, forced-colours simulation of the site frames and real browser zoom were still
 not run. The rest of this file is the original Phase 2 plan and its background.
 
+## Issue 49 follow-up (branch `lab/issue-49-finding-inventory`)
+
+Phase 2 merged in #48. The post-deployment review then opened
+[issue #49](https://github.com/mgifford/FOSDEM-website/issues/49) for finding discovery and
+navigation. The follow-up adds:
+
+- a comparison-wide finding navigator in `index.html`, with **This view** (default) and **All
+  recorded findings for this comparison** scopes, derived review/target/marker counts, page and
+  condition details, one Inspect action per record, cross-page Previous/Next, and grouped-target
+  Previous target/Next target controls;
+- `theme=light|dark` and `scope=all` deep-link parameters. A requested finding is preserved when the
+  stored site theme differs from its recorded condition; the detail explains the condition and
+  offers an explicit switch and a shareable URL instead of silently choosing another finding;
+- separate resolved-target, in-view and marker-rectangle counts. `targetStateText` now says, for
+  example, `8 targets; 4 in view, 4 offscreen; 5 marker rectangles`, and recalculates after scroll;
+- `inventory.test.mjs`: manifest-only count assertions (all 13; Home 3/3, FAQ 6/4, Practical 1/2;
+  15 total), real-viewer page/theme navigation, the stored-theme deep-link regression, grouped
+  target counts and independent Before/After scroll positions;
+- a `lab` object in `variants.json` (`commit`, `short`, `built`) and a **Lab build** provenance
+  line, shown separately from the Before/After SHAs. The Pages workflow runs the inventory test.
+
+Run all checks after building: `node tools/compare/test.mjs`, `node tools/compare/annotations.test.mjs`,
+`node tools/compare/inventory.test.mjs`, `node tools/compare/viewer.test.mjs`, then
+`python3 tools/compare/validate.py _site`. Browser Back/Forward across hash links and the manual
+screen-reader/browser matrix remain manual verification notes; see `ANNOTATION-REVIEW.md`.
+
 ## Status
 
 - **Issue:** [FOSDEM-website#46](https://github.com/mgifford/FOSDEM-website/issues/46) is still

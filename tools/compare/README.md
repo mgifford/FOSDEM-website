@@ -82,23 +82,41 @@ The viewer has an opt-in **Show accessibility issues** checkbox above the frames
 When on, it reads `tools/compare/annotations.json` (copied to `annotations.json` by the build) and the
 recorded findings in `results.json`, then:
 
-- lists the reviewed findings for the selected variant, page and site theme, with Previous, Next and
-  Locate;
+- shows a comparison-wide finding navigator with two explicit scopes: **This view** (the default,
+  showing records for the current page and site theme) and **All recorded findings for this
+  comparison** (every reviewed record for the selected change, including other pages, themes and
+  interaction states);
+- derives its summary from the manifest: distinct reviewed annotation records for this comparison,
+  records applicable in This view, and for a target the separate counts of resolved target elements,
+  elements in view/offscreen, and marker rectangles drawn. These are never added to axe failure or
+  incomplete counts;
+- gives each finding a title, page scope, recorded theme/OS condition, classification, source and
+  interaction requirement. Activating **Inspect** from All recorded findings opens the recorded page
+  and applies its recorded site theme when needed. Previous and Next traverse the selected scope
+  across pages and conditions; This view keeps its local traversal;
 - draws numbered, non-interactive outlines in the parent page over visible targets in Before, and a
   neutral dotted "Compare" outline for the matching After target of the selected finding;
 - explains the issue, its source, WCAG criterion, recorded conditions, current view, expected
   improvement and matching recorded evidence; and
-- keeps a deep link: `#variant=contrast-links&page=&issues=1&issue=contrast-footer-license`.
+- offers separate Previous target / Next target controls for a group, for example the eight
+  Practical in-text links in one annotation record; and
+- keeps a deep link: `#variant=contrast-links&page=&issues=1&issue=contrast-footer-license`. A
+  shared link can add `theme=light|dark` (the site's explicit theme, not the OS setting) and
+  `scope=all` for the full inventory: `#variant=all&page=practical/&theme=dark&issues=1&scope=all&issue=link-distinction-practical`.
   All old `#variant=…&page=…` links and aliases still work; the extra parameters are optional.
+  If a requested finding needs a different recorded condition, its selection is preserved and the
+  detail says what is missing, offers a link with the condition, and an explicit button switches the
+  recorded page/site theme. It never silently substitutes another annotation.
 
 The overlays live in a `pointer-events: none; aria-hidden="true"` layer owned by the viewer. They do not
 change the tested site's DOM, tab order, focus indicator or layout. Turning the toggle off removes the
 markers and the annotation-specific scroll, resize, theme and media listeners.
 
 Annotations cover the Phase 1 colour-contrast findings and the Phase 2 findings for
-`focus-visible`, `skipto`, `link-states`, `light-choice` and their union in `all`. They are
-representative, not an inventory: a missing highlight means there is no reviewed finding for this
-view, not that the page is fine. This is recorded evidence, not a scanner and not a conformance audit.
+`focus-visible`, `skipto`, `link-states`, `light-choice` and their union in `all`. The catalogue is
+comparison-wide for the reviewed manifest, but the manifest is representative and not an exhaustive
+audit: a missing recorded finding is not evidence that the page is fine. This is recorded evidence,
+not a scanner and not a conformance audit.
 The viewer distinguishes no annotations, wrong conditions (the finding is listed as not tested), a
 missing selector, an ambiguous selector, an invalid selector, an offscreen target, a clipped or
 focus-only target, a frame that is still loading, unavailable results, stale results and legacy
@@ -137,6 +155,13 @@ action: it shows the instruction and reacts to the real state that follows.
 on an invalid, missing, ambiguous or clipped default target, on a wrong viewport/theme condition,
 when a `state: "focus"` target is not revealed by real Tab presses, and when an automated check has
 no annotation in that variant. Run it after `test.mjs`.
+
+`tools/compare/inventory.test.mjs` is independent of target resolution for its count assertions. It
+derives the reviewed baseline from the manifest (`all` = 13 records; Home 3/3, FAQ 6/4, Practical
+1/2 across light/dark), then drives the real built viewer: six page/theme combinations, the
+all-recorded inventory, cross-page and cross-theme selection, the stored-theme deep-link regression,
+the eight-target Practical group and its changing in-view count after scrolling. The build records
+the lab commit in `variants.json`; the footer shows it separately from the Before/After snapshot SHAs.
 
 See [ANNOTATION-REVIEW.md](ANNOTATION-REVIEW.md) for screenshots, the manual review walk-through,
 structured axe and manual examples, the Sa11y evaluation, Drupal Core Lab reuse notes and the
@@ -201,6 +226,7 @@ comparison build and automated checks, then the viewer fixtures:
 ```sh
 node tools/compare/test.mjs
 node tools/compare/annotations.test.mjs
+node tools/compare/inventory.test.mjs
 node tools/compare/viewer.test.mjs
 ```
 
@@ -209,7 +235,9 @@ full site build. It covers the keyboard toggle, Previous/Next/Locate, page/varia
 iframe navigation and reload, sync scroll on/off, offscreen/missing/ambiguous/invalid targets,
 multiple matches, manual and region annotations, unavailable/stale/legacy evidence, old deep links,
 focus-only targets revealed and hidden by real Tab presses, the marker outset, the CSS-only OS
-simulation condition, an unfinished frame's loading state, narrow viewports, forced colours,
+simulation condition, an unfinished frame's loading state, the This view / All recorded findings
+scopes, cross-page/theme selection, the requested-finding deep link, grouped occurrence controls,
+independent Before/After scrolling, a hash-navigation reload, narrow viewports, forced colours,
 reduced motion, and cleaning up when the toggle is switched off.
 Locally, set `CHROMIUM_PATH=/path/to/chrome` if the pinned Playwright Chromium cannot be downloaded.
 

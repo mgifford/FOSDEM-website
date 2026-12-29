@@ -14,6 +14,16 @@ It is an inspection and education layer over recorded evidence. It is not a scan
 overlay or a conformance audit. The local build below is still the way to check a change to it; the
 Pages site rebuilds from `main`.
 
+The post-Phase 2 follow-up from
+[issue #49](https://github.com/mgifford/FOSDEM-website/issues/49) adds the comparison-wide finding
+navigator described below. Its production baseline was checked on 2026-12-29: [Pages run
+110](https://github.com/mgifford/FOSDEM-website/actions/runs/52458328996) for merge `20c83c9`
+completed successfully, and the live `all` comparison was Before `f92a032` / After `5271acb` with
+results generated 2026-12-29. From this branch, `build.sh` also writes `variants.json.lab`
+(`commit`, `short`, `built`), shown as **Lab build** in the footer separately from the Before/After
+snapshot SHAs. The production URL is
+<https://mgifford.github.io/FOSDEM-website/compare/>.
+
 ## Try it locally
 
 ```sh
@@ -116,6 +126,54 @@ outset and the CSS-only dark-OS condition.
     link-states); the historical `light-choice` variant is not part of that merge because upstream
     main already contains its fix.
 
+### Issue 49: comparison-wide finding navigator
+
+18. **All recorded findings.** Turn on **Show accessibility issues**, choose **Everything together**
+    and Home, choose **Dark**, then choose the **All recorded findings for this comparison** radio.
+    The summary derives `13 reviewed annotation records` for `all` and `3 applicable in This view
+    (Home, dark site theme)`. The catalogue lists all 13 records with page scope, condition,
+    classification, review/source and any interaction requirement; records on other pages or
+    conditions say why they are not highlighted. The manifest is representative, not an exhaustive
+    audit. See [the Home dark inventory](screenshots/issues-inventory-home-dark.png).
+19. **Selection crosses page and theme.** From that All recorded findings list, select **Practical
+    page in-text links rely on colour**: it opens Practical and keeps Dark. Next select **Footer
+    licence text and CC BY 4.0 link**: the site theme changes to Light without leaving Practical.
+    Next select the FAQ **Hover and visited feedback on text links**: it opens FAQ and the detail
+    calls it an **Enhancement — not a violation**. Selection, page, theme, scope and issue are in
+    the URL. Selecting from the inventory is a user-initiated page/site-theme change; it never
+    changes the OS setting or simulates focus, hover or history. A finding that needs a dark-OS
+    condition says so and offers the separate CSS-only simulation button instead of switching it
+    silently.
+20. **Target counts are not finding counts.** On Practical in Dark select **Practical page in-text
+    links rely on colour** and press **Locate selected issue** at a 1280×1000 browser viewport.
+    The detail shows one annotation record whose target is **8 targets; 4 in view, 4 offscreen; 5
+    marker rectangles**. That is eight distinct HTML elements in one annotation; the 5 rectangles
+    are because one wrapped link has two line boxes. The numbers change with viewport and scroll
+    position: the viewer recalculates `in view` and `offscreen` without changing the resolved
+    count. **Previous target / Next target** steps through the group without creating eight
+    findings. See [the Practical group screenshot](screenshots/issues-inventory-practical-group.png).
+21. **A requested finding in the “wrong” theme is not replaced.** Set Site theme to **Light**, then
+    open a deep link such as
+    `#variant=all&page=practical/&issues=1&issue=link-distinction-practical` (without a theme
+    parameter). The requested dark-theme finding stays selected; the detail says it is not
+    highlighted in this view and names the required site theme. A **Shareable link** includes
+    `theme=dark`, and the explicit button switches the recorded site theme and locates it. The
+    viewer never changes the OS setting. `theme=light|dark` and `scope=all` are optional shareable
+    parameters; all old links and aliases still work.
+22. **Keyboard behaviour is unchanged.** On Home Light select **No skip link before the header
+    navigation**, then press Tab in the After frame: the skip link is clipped until focused and
+    only then gets its After marker; Enter moves focus to `main`, and the marker disappears when
+    focus leaves. This is the same real-keyboard state as Phase 2, now reachable from the full
+    inventory. See [the focused skip-link screenshot](screenshots/issues-inventory-skip-link-focused.png).
+
+The count assertions for this follow-up are derived from the manifest in
+`inventory.test.mjs`: for `all`, Home is 3 findings in both themes, FAQ is 6 Light / 4 Dark and
+Practical is 1 Light / 2 Dark, with 13 distinct records in `all` and 15 in total. The test also
+drives the six combinations through the real viewer, selects the Practical group and asserts that
+8 resolved elements produce 4 in view, 4 offscreen and 5 marker rectangles at 1280×1000, then
+recalculates after scrolling. A browser Back/Forward check is not automated: frame navigation
+adds joint session-history entries, so the hashchange path is tested instead.
+
 ## Screenshots
 
 These were captured from the local built comparison (Chromium 159, 1280 px wide). The first six are
@@ -135,13 +193,20 @@ page length above the “What differs” section is shown.
 | On — Skip link revealed by Tab in After (skipto) | [issues-on-skip-link-focused.png](screenshots/issues-on-skip-link-focused.png) |
 | On — Light chosen with a simulated dark OS (light-choice) | [issues-on-light-choice-dark-os.png](screenshots/issues-on-light-choice-dark-os.png) |
 | On — FAQ footer link hover in After (link-states) | [issues-on-link-states-hover.png](screenshots/issues-on-link-states-hover.png) |
+| On — All recorded findings for Everything together, Home dark | [issues-inventory-home-dark.png](screenshots/issues-inventory-home-dark.png) |
+| On — Practical dark in-text group after Locate | [issues-inventory-practical-group.png](screenshots/issues-inventory-practical-group.png) |
+| On — FAQ light link-states finding from the inventory | [issues-inventory-faq-light.png](screenshots/issues-inventory-faq-light.png) |
+| On — After skip link revealed by a real Tab press | [issues-inventory-skip-link-focused.png](screenshots/issues-inventory-skip-link-focused.png) |
 
 The Phase 1 enabled screenshots show the numeric Before markers, the neutral **Compare** After
 markers, the selected finding list entry, and the explanatory detail. The disabled screenshot shows
 the same viewer with no annotation UI present. The Phase 2 screenshots show the keyboard
 interaction blocks, the focus ring with its marker kept outside it, the skip link only after a real
 Tab press, the light-choice condition with its simulation note and the FAQ hover state in After.
-They were captured from the local rebuilt comparison at 1280px, Chromium 159.
+They were captured from the local rebuilt comparison at 1280px, Chromium 159. The four inventory
+images were captured at a 1280×1000 viewport after the issue 49 navigator work; they show the
+13-record all comparison, the Practical `8 targets; 4 in view, 4 offscreen; 5 marker rectangles`
+detail, the FAQ Light enhancement, and the focused After skip link.
 
 ## Structured finding examples
 
@@ -310,12 +375,19 @@ not the same-origin DOM calls:
 - Drupal also needs more than FOSDEM: re-resolve after AJAX, dialogs and preference changes; use the
   Lab's recorded states/checkpoints rather than assuming a static page; keep unrelated findings
   distinguishable. The current viewer is not that adapter and no other repository was changed.
+- The issue 49 finding navigator is a projection of the existing FOSDEM manifest: two scopes, derived
+  counts, cross-page/theme selection, explicit conditions and occurrence controls. Drupal Core Lab
+  should derive its own inventory from its authoritative records; the FOSDEM annotation IDs,
+  conditions and counts are not a shared schema or canonical fingerprint. The navigation and
+  presentation vocabulary can transfer, but its same-origin target geometry and count semantics must
+  be rebuilt on the Lab's bounded locator transport and recorded checkpoints. No shared package or
+  cross-repository implementation is proposed.
 
 ## Unresolved limitations and unverified conditions
 
 - No real screen-reader session (VoiceOver, NVDA or JAWS) has been run. The text interface has
-  accessible names, labels and a live detail region tested in Chromium; actual AT announcements are
-  unverified.
+  accessible names, labels and a live status region tested in Chromium; actual AT announcements
+  have not been verified with assistive technology.
 - Automated runs are Chromium only, at 1280×800 for the recorded axe evidence. The viewer checks a
   320 CSS px viewport, forced colours and reduced motion for its own chrome, but it does not emulate
   forced colours or reduced motion inside the FOSDEM frames and has not been tested in Firefox/Safari
@@ -337,6 +409,11 @@ not the same-origin DOM calls:
 - The CSS-only dark-OS simulation is not an operating-system setting. The real-dark-OS path and
   the annotated themes are exercised under Chromium emulation in the annotation test, but not on a
   Windows High Contrast desktop or a real browser zoom above the 320px reflow check.
+- Browser Back/Forward across the hash links was not exhaustively automated: the iframes add
+  joint session-history entries, so an automated `goBack()` test can step through frame history
+  rather than top-level states. The shared `hashchange` path is exercised by the viewer fixture.
+  The issue 49 screenshots and counts are from Chromium 159 at 1280×1000 (a 624px Half frame);
+  other sizes change the in-view/offscreen split even though the resolved count stays eight.
 - No Sa11y or other third-party annotation library or shared package is included.
 - These screenshots came from the local built comparison before merge; the same viewer is now
   deployed on Pages and the main workflow has rebuilt and validated it.
