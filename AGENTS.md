@@ -89,8 +89,9 @@ Prefer `nix develop` for `hugo`, `just`, `fetch-pretalx`; without Nix, Hugo exte
 - Old links such as `#variant=pr03-focus-visible` must keep working: keep `aliases` in `variants.json`.
 - Not ported yet from the 2026 fork: the Playwright/axe/Guidepup suite, Lighthouse, forced-colours and
   reduced-motion scenarios. See `fosdem_compare_handoff/` if present on your branch for the phased plan.
-- Issue #46's contrast-links annotation pilot shipped. Read `tools/compare/HANDOFF.md` before starting
-  Phase 2 (the remaining comparison variants), including its lessons learned and validation gaps.
+- Issue #46's Phase 1 contrast-links annotation pilot shipped. Phase 2 (the remaining comparison
+  variants, structured interaction/state and the real-snapshot annotation test) is on
+  `lab/issue-46-phase2`. Read `tools/compare/HANDOFF.md` for its lessons learned and validation gaps.
 
 ## Conventions
 

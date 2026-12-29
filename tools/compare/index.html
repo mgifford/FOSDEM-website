@@ -65,6 +65,8 @@
   .issue-item p { margin:.2rem 0; font-size:.85rem }
   .issue-state { color:var(--muted) }
   .issue-item[data-target-state=missing] .issue-state, .issue-item[data-target-state=ambiguous] .issue-state, .issue-item[data-target-state=unavailable] .issue-state { color:var(--fg); font-weight:bold }
+  .issue-item[data-target-state=inactive] .issue-state, .issue-item[data-target-state=hidden] .issue-state, .issue-item[data-target-state=loading] .issue-state { color:var(--fg); font-weight:bold }
+  .interaction { border-left:3px solid var(--accent); padding:.2rem .6rem; margin:.4rem 0; background:var(--bg) }
   .issue-detail { border-top:1px solid var(--line); margin-top:6px; padding-top:2px }
   .issue-detail ul { margin:.2rem 0; padding-left:1.3rem }
   .issue-detail code { overflow-wrap:anywhere }
@@ -290,6 +292,9 @@
   const WCAG = {
     '1.4.3': { name: 'Contrast (Minimum)', level: 'AA', url: 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html' },
     '1.4.1': { name: 'Use of Color', level: 'A', url: 'https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html' },
+    '1.4.11': { name: 'Non-text Contrast', level: 'AA', url: 'https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html' },
+    '2.4.1': { name: 'Bypass Blocks', level: 'A', url: 'https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html' },
+    '2.4.7': { name: 'Focus Visible', level: 'AA', url: 'https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html' },
   };
   const normPath = (p = '') => {
     let s = String(p).split(/[?#]/)[0].replace(/^\/+/, '');
@@ -333,8 +338,11 @@
   }
   function conditionText(a) {
     const labels = { siteTheme: 'site theme', osTheme: 'OS colour scheme' };
-    const entries = Object.entries(a.conditions || {});
-    return entries.length ? entries.map(([k, v]) => `${labels[k] || k} ${v}`).join(', ') : 'no recorded condition';
+    const c = a.conditions || {};
+    const entries = Object.entries(c).filter(([k]) => k !== 'osThemeSimulation');
+    return entries.length
+      ? entries.map(([k, v]) => `${labels[k] || k} ${v}${k === 'osTheme' && c.osThemeSimulation === 'css-only' ? ' (CSS-only simulation accepted)' : ''}`).join(', ')
+      : 'no recorded condition';
   }
   function effectiveSiteTheme() {
     const doc = frameDoc('before') || frameDoc('after');
@@ -348,12 +356,20 @@
     } catch {}
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
+  function actualOsTheme() {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
   function conditionMismatch(a) {
     const c = a.conditions || {};
     if (c.siteTheme && c.siteTheme !== effectiveSiteTheme()) return `site theme ${c.siteTheme}`;
     if (c.osTheme) {
-      const os = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      if (c.osTheme !== os) return `OS colour scheme ${c.osTheme}`;
+      const actual = actualOsTheme();
+      // The lab can rewrite prefers-color-scheme: dark in the frame stylesheets. That is enough for
+      // a finding whose whole cause is one CSS media query, but it is not the same as a dark OS:
+      // page scripts still read the real preference. A finding has to opt in explicitly.
+      const simulatedDark = darkos.checked && c.osTheme === 'dark' && c.osThemeSimulation === 'css-only';
+      const effective = actual === 'dark' || simulatedDark ? 'dark' : 'light';
+      if (c.osTheme !== effective) return `OS colour scheme ${c.osTheme}`;
     }
     return null;
   }
@@ -367,8 +383,9 @@
     return a.pages.some((p) => normPath(p) === normPath(currentPath));
   }
   function issueType(a) {
-    if (a.classification === 'enhancement') return 'Enhancement';
+    if (a.classification === 'enhancement') return 'Enhancement — not a violation';
     if (a.classification === 'needs-review' || a.classification === 'incomplete') return 'Needs review — not a violation';
+    if (a.classification === 'violation') return a.source && a.source.kind === 'axe' ? 'Automated violation' : 'Reviewed violation';
     if (a.source && a.source.kind === 'manual') return 'Manual observation';
     return 'Automated violation';
   }
@@ -380,6 +397,12 @@
     if (s.rule) parts.push(`rule ${s.rule}`);
     if (s.check) parts.push(`check ${s.check}`);
     return parts.join(' · ') || 'annotation source not recorded';
+  }
+  function interactionHtml(a) {
+    const i = a.interaction;
+    if (!i || !i.summary) return '';
+    const labels = { keyboard: 'Keyboard interaction', pointer: 'Pointer interaction', history: 'Browsing history', preference: 'Preference set-up' };
+    return `<p class="interaction"><strong>${esc(labels[i.kind] || 'Interaction needed')}:</strong> ${esc(i.summary)}</p>`;
   }
 
   // Evidence is looked up on the page currently shown and in the theme the annotation was reviewed
@@ -472,6 +495,9 @@
     return `${label}: no matching ${esc(rule)} violation is recorded for this page and theme${ev.result && ev.result.pass ? ' (the check passes)' : ''}.`;
   }
   function testedText(a) {
+    if (a.source && a.source.kind === 'manual') {
+      return a.conditions ? `recorded for ${conditionText(a)}` : 'no scanner condition — a manual observation, applicable in either site theme';
+    }
     const ev = evidenceFor(a, 'before');
     const sample = ev.state === 'ok' ? (ev.matches[0] || ev.incomplete[0]) : null;
     const bits = [];
@@ -482,10 +508,10 @@
       if (sample.theme) bits.push(`OS colour scheme ${sample.theme}`);
       if (sample.siteTheme) bits.push(`site theme ${sample.siteTheme}`);
       if (sample.engine) bits.push(`${sample.engine.name} ${sample.engine.version}`);
-    } else if (a.conditions && a.conditions.siteTheme) {
-      bits.push(`site theme ${a.conditions.siteTheme}`);
+    } else if (a.conditions) {
+      bits.push(`recorded for ${conditionText(a)}`);
     }
-    return bits.length ? bits.join(', ') : 'conditions were not recorded for this build';
+    return bits.length ? bits.join(', ') : 'no recorded condition for this manual observation';
   }
   function widthWarning(a) {
     const ev = evidenceFor(a, 'before');
@@ -500,10 +526,13 @@
     const chosen = [...document.querySelectorAll('input[name=w]')].find((r) => r.checked);
     const labels = { '50%': 'Half', '390px': 'Phone', '820px': 'Tablet' };
     const width = Math.round(frames.before.getBoundingClientRect().width);
-    const os = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const os = actualOsTheme();
     let saved = '';
     try { saved = localStorage.getItem('theme') || ''; } catch {}
-    return `OS colour scheme ${os}${saved ? `, site override ${saved}` : ', no stored site override'}; current site theme ${effectiveSiteTheme()}; ${labels[chosen && chosen.value] || (chosen && chosen.value) || 'unknown'} frame (${width}px measured)${darkos.checked ? '; dark-OS CSS simulation on' : ''}.`;
+    const simulated = darkos.checked
+      ? `; dark-OS CSS simulation on (prefers-color-scheme media rules are rewritten; page scripts still see the actual OS setting, ${os})`
+      : '';
+    return `OS colour scheme ${os}${saved ? `, site override ${saved}` : ', no stored site override'}; current site theme ${effectiveSiteTheme()}; ${labels[chosen && chosen.value] || (chosen && chosen.value) || 'unknown'} frame (${width}px measured)${simulated}.`;
   }
   function frameDoc(side) {
     try {
@@ -512,9 +541,42 @@
     } catch { return null; }
   }
 
+  // getClientRects() ignores clip-path, so a visually clipped skip link still has a full-size rect.
+  // Treat a fully collapsed inset() clip as hidden instead of drawing a marker on top of it.
+  function clipPathFullyHidden(clip) {
+    if (!clip || clip === 'none') return false;
+    const match = /^inset\(([^)]+)\)$/.exec(clip.trim());
+    if (!match) return false;
+    const parts = match[1].split(/\s+/).filter(Boolean);
+    if (!parts.length || parts.some((part) => !part.endsWith('%'))) return false;
+    const numbers = parts.map(parseFloat);
+    let top, right, bottom, left;
+    if (numbers.length === 1) [top, right, bottom, left] = [numbers[0], numbers[0], numbers[0], numbers[0]];
+    else if (numbers.length === 2) [top, right, bottom, left] = [numbers[0], numbers[1], numbers[0], numbers[1]];
+    else if (numbers.length === 3) [top, right, bottom, left] = [numbers[0], numbers[1], numbers[2], numbers[1]];
+    else [top, right, bottom, left] = numbers;
+    return top + bottom >= 100 || left + right >= 100;
+  }
+  function hiddenByCss(el) {
+    let win;
+    try { win = el.ownerDocument.defaultView; } catch { return null; }
+    if (!win) return null;
+    let style;
+    try { style = win.getComputedStyle(el); } catch { return null; }
+    if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return 'display or visibility';
+    if (clipPathFullyHidden(style.clipPath)) return `clip-path: ${style.clipPath}`;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return 'an empty box';
+    return null;
+  }
+
+  // Track whether a frame has actually loaded, so "still loading" is not shown as a missing target.
+  const frameLoaded = { before: false, after: false };
+
   function resolveTargets(side, targets) {
+    if (!frameLoaded[side]) return { state: 'loading', message: 'the frame has not finished loading', results: [], elements: [] };
     const doc = frameDoc(side);
-    if (!doc) return { state: 'unavailable', message: 'the frame is still loading or is not same-origin', results: [], elements: [] };
+    if (!doc) return { state: 'unavailable', message: 'the frame document is not readable (cross-origin or failed to load)', results: [], elements: [] };
     if (!targets.length) return { state: 'none', message: 'no target was recorded', results: [], elements: [] };
     const results = [];
     for (const t of targets) {
@@ -534,12 +596,17 @@
       if (!els.length) { results.push({ target: t, state: 'missing', message: `target not found: ${t.selector}` }); continue; }
       if (kind === 'element' || kind === 'region') {
         if (els.length > 1) { results.push({ target: t, state: 'ambiguous', message: `selector matched ${els.length} elements; not choosing one arbitrarily: ${t.selector}` }); continue; }
-        results.push({ target: t, state: 'ok', elements: els });
-      } else if (kind === 'elements') {
-        results.push({ target: t, state: 'ok', elements: els });
-      } else {
+      } else if (kind !== 'elements') {
         results.push({ target: t, state: 'invalid', message: `unknown target kind: ${kind}` });
+        continue;
       }
+      if (t.state === 'focus' && !els.includes(doc.activeElement)) {
+        results.push({ target: t, state: 'inactive', message: 'target is hidden until it receives keyboard focus', elements: els });
+        continue;
+      }
+      const hidden = els.map((el) => hiddenByCss(el)).find(Boolean);
+      if (hidden) { results.push({ target: t, state: 'hidden', message: `target is present but visually hidden (${hidden})`, elements: els }); continue; }
+      results.push({ target: t, state: 'ok', elements: els });
     }
     const bad = results.find((r) => !['ok', 'missing-expected'].includes(r.state));
     if (!bad) return { state: 'ok', message: '', results, elements: results.flatMap((r) => r.state === 'ok' ? r.elements : []) };
@@ -547,16 +614,20 @@
   }
   function targetStateText(side, res, visible) {
     const label = side === 'before' ? 'Before' : 'After';
-    if (res.state === 'unavailable') return `${label}: the frame document is not readable (still loading or cross-origin).`;
+    if (res.state === 'unavailable') return `${label}: the frame document is not readable (cross-origin or failed to load).`;
+    if (res.state === 'loading') return `${label}: the frame has not finished loading; the target has not been checked yet.`;
     if (res.state === 'invalid') return `${label}: invalid target — ${res.message}.`;
     if (res.state === 'ambiguous') return `${label}: ambiguous target — ${res.message}.`;
     if (res.state === 'missing') return `${label}: ${res.message}.`;
     if (res.state === 'unexpected') return `${label}: unexpected target — ${res.message}.`;
     if (res.state === 'none') return `${label}: no target is recorded for this finding.`;
+    if (res.state === 'inactive') return `${label}: target is present but hidden until it receives keyboard focus. Follow the interaction step and press Tab in this frame.`;
+    if (res.state === 'hidden') return `${label}: target is present but visually hidden — ${res.message}.`;
     if (!res.elements.length) return `${label}: no visible target.`;
     if (!visible) return `${label}: target exists but is outside the visible part of the frame. Use Locate.`;
     const n = res.elements.length;
-    return `${label}: ${n === 1 ? 'target highlighted' : `${n} target elements highlighted`} in the frame.`;
+    const absent = (res.results || []).filter((r) => r.state === 'missing-expected').length;
+    return `${label}: ${absent ? 'expected absence confirmed; ' : ''}${n === 1 ? 'target highlighted' : `${n} target elements highlighted`} in the frame.`;
   }
   function updateIssueState(id, state, text) {
     const item = [...document.querySelectorAll('#issue-list .issue-item')].find((li) => li.dataset.issueId === id);
@@ -568,6 +639,16 @@
   function clearMarkers() {
     for (const layer of Object.values(markerLayers)) layer.replaceChildren();
   }
+  function targetOutsets(res) {
+    const map = new Map();
+    for (const result of res.results || []) {
+      if (result.state !== 'ok' || !result.target) continue;
+      const amount = Number(result.target.outset);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
+      for (const el of result.elements || []) map.set(el, Math.max(map.get(el) || 0, amount));
+    }
+    return map;
+  }
   function drawIssueMarkers(a, number, side, res, selected) {
     let anyVisible = false;
     const frame = frames[side], layer = markerLayers[side];
@@ -575,6 +656,7 @@
     if (!win) return false;
     const fr = frame.getBoundingClientRect(), lr = layer.getBoundingClientRect();
     const dx = fr.left - lr.left + frame.clientLeft, dy = fr.top - lr.top + frame.clientTop;
+    const outsets = targetOutsets(res);
     for (const el of res.elements) {
       let rects;
       try {
@@ -582,20 +664,32 @@
         const r = el.getBoundingClientRect();
         if (!rects.length && r.width > 0 && r.height > 0) rects = [r];
       } catch { continue; }
+      try {
+        const style = win.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || clipPathFullyHidden(style.clipPath)) continue;
+      } catch {}
       let badgePlaced = false;
       for (const rect of rects) {
         if (rect.width <= 0 || rect.height <= 0) continue;
-        const visible = rect.bottom > 0 && rect.top < win.innerHeight && rect.right > 0 && rect.left < win.innerWidth;
+        // Keep the annotation outline clear of the control, so it cannot cover or imitate the
+        // site's real focus indicator (the focus-visible findings use a small outset).
+        const outset = outsets.get(el) || 0;
+        const box = {
+          left: rect.left - outset, top: rect.top - outset,
+          right: rect.right + outset, bottom: rect.bottom + outset,
+          width: rect.width + outset * 2, height: rect.height + outset * 2,
+        };
+        const visible = box.bottom > 0 && box.top < win.innerHeight && box.right > 0 && box.left < win.innerWidth;
         if (!visible) continue;
         anyVisible = true;
         const mark = document.createElement('div');
         mark.className = 'issue-mark' + (selected ? ' is-selected' : '');
         mark.dataset.side = side;
         mark.dataset.issue = a.id;
-        mark.style.left = `${dx + rect.left}px`;
-        mark.style.top = `${dy + rect.top}px`;
-        mark.style.width = `${rect.width}px`;
-        mark.style.height = `${rect.height}px`;
+        mark.style.left = `${dx + box.left}px`;
+        mark.style.top = `${dy + box.top}px`;
+        mark.style.width = `${box.width}px`;
+        mark.style.height = `${box.height}px`;
         const outline = document.createElement('span');
         outline.className = 'issue-outline';
         mark.append(outline);
@@ -603,7 +697,7 @@
           const badge = document.createElement('span');
           badge.className = 'issue-badge';
           badge.textContent = side === 'after' ? 'Compare' : String(number);
-          if (dy + rect.top < 24) mark.classList.add('badge-below');
+          if (dy + box.top < 24) mark.classList.add('badge-below');
           mark.append(badge);
           badgePlaced = true;
         }
@@ -649,6 +743,10 @@
   function attachAnnotationListeners() {
     clearAnnotationListeners();
     onAnnotation(window, 'resize', scheduleMarkers);
+    const onFrameFocus = () => {
+      scheduleMarkers();
+      renderIssueDetail();
+    };
     for (const side of ['before', 'after']) {
       try {
         const win = frames[side].contentWindow;
@@ -658,6 +756,8 @@
           const observer = new MutationObserver(() => { refreshIssues(); scheduleMarkers(); });
           observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
           annotationCleanups.push(() => observer.disconnect());
+          onAnnotation(doc, 'focusin', onFrameFocus);
+          onAnnotation(doc, 'focusout', onFrameFocus);
         }
       } catch {}
     }
@@ -676,7 +776,8 @@
       const label = t.label ? `${esc(t.label)} — ` : '';
       const sel = t.selector ? ` <code>${esc(t.selector)}</code>` : '';
       const kind = t.kind && t.kind !== 'element' ? ` (${esc(t.kind)})` : '';
-      return `${label}${sel}${kind}`;
+      const state = t.state ? ` (shown only while focused)` : '';
+      return `${label}${sel}${kind}${state}`;
     }).join('; ');
   }
   function setIssueNav() {
@@ -695,6 +796,9 @@
     let afterState;
     if (!annotationTargets(a, 'after').length) afterState = 'No After target is recorded; only Before can be highlighted.';
     else if (afterRes.state === 'ok') afterState = 'After target found. It marks a comparison location, not proof that the issue is fixed.';
+    else if (afterRes.state === 'inactive') afterState = 'After target is present but hidden until it receives keyboard focus. Follow the interaction step, then press Tab in the After frame; a clipped target is not marked as if it were visible.';
+    else if (afterRes.state === 'hidden') afterState = `After target is present but visually hidden (${afterRes.message}).`;
+    else if (afterRes.state === 'loading') afterState = 'The After frame is still loading; the target has not been checked yet.';
     else if (afterRes.state === 'unavailable') afterState = `After target is not readable: ${afterRes.message}.`;
     else afterState = `After target is not highlighted: ${afterRes.message}.`;
     const steps = (a.steps || []).length ? `<h4>Try it</h4><ol>${a.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : '';
@@ -707,6 +811,7 @@
     box.innerHTML = `<h3>${i + 1}. ${esc(a.title || a.id)}</h3>
       <p class="note">${esc(issueType(a))} · ${esc(sourceLabel(a))}${wcag ? ` · ${wcag}` : ''}</p>
       ${a.description ? `<p>${esc(a.description)}</p>` : ''}
+      ${interactionHtml(a)}
       ${refs}
       <p><strong>Recorded conditions:</strong> ${esc(testedText(a))}.</p>
       <p><strong>Current view:</strong> ${esc(currentViewText())}${warning ? ` <span class="note">${esc(warning)}</span>` : ''}</p>
@@ -745,7 +850,8 @@
       btn.addEventListener('click', () => { locateIssue(a.id); });
       const meta = document.createElement('p');
       meta.className = 'note';
-      meta.textContent = `${issueType(a)} · ${sourceLabel(a)}${wcagIds(a).length ? ` · WCAG ${wcagIds(a).join(', ')}` : ''}`;
+      const needs = a.interaction && a.interaction.kind ? ` · needs ${a.interaction.kind} interaction` : '';
+      meta.textContent = `${issueType(a)} · ${sourceLabel(a)}${wcagIds(a).length ? ` · WCAG ${wcagIds(a).join(', ')}` : ''}${needs}`;
       const state = document.createElement('p');
       state.className = 'issue-state note';
       state.dataset.stateFor = a.id;
@@ -811,7 +917,7 @@
       const forVariant = annotations.some((a) => matchesVariant(a));
       note.textContent = forVariant
         ? `No reviewed finding is recorded for /${currentPath} in this variant. A missing highlight does not mean the page is free of problems.`
-        : `No reviewed findings are recorded for “${v.label}”. This pilot starts with the contrast-links comparison.`;
+        : `No reviewed findings are recorded for “${v.label}”. An unannotated variant is not evidence that the page is fine.`;
     } else if (!active.length) {
       note.textContent = `No finding is highlighted in this view. ${inactive.length} recorded finding${inactive.length === 1 ? '' : 's'} need a different condition; see below.`;
     } else {
@@ -891,6 +997,8 @@
 
   function load() {
     clearMarkers();
+    frameLoaded.before = false;
+    frameLoaded.after = false;
     frames.before.src = baseOf('before') + currentPath;
     frames.after.src = baseOf('after') + currentPath;
     describe();
@@ -908,7 +1016,7 @@
   darkos.addEventListener('change', () => {
     for (const f of Object.values(frames)) { try { f.contentWindow.location.reload(); } catch {} }
     history.replaceState(null, '', hash());
-    if (showIssues.checked) scheduleMarkers();
+    if (showIssues.checked) { refreshIssues(); scheduleMarkers(); }
   });
 
   // Links in the change list (and pasted deep links) change only the hash, so apply it here.
@@ -931,6 +1039,7 @@
 
   for (const [side, f] of Object.entries(frames)) {
     f.addEventListener('load', () => {
+      frameLoaded[side] = true;
       let path;
       try { path = rel(side, f.contentWindow); }
       catch {
@@ -947,7 +1056,7 @@
       ensureOption(path); pageSel.value = path;
       const otherSide = side === 'before' ? 'after' : 'before', other = frames[otherSide];
       let op = null; try { op = rel(otherSide, other.contentWindow); } catch {}
-      if (op !== path && !syncing) { syncing = true; other.src = baseOf(otherSide) + path; setTimeout(() => (syncing = false), 400); }
+      if (op !== path && !syncing) { syncing = true; frameLoaded[otherSide] = false; other.src = baseOf(otherSide) + path; setTimeout(() => (syncing = false), 400); }
       if (darkos.checked) simulateDarkOs(f.contentWindow);
       $('status').textContent = `Showing /${path}`;
       updateOpenLinks();

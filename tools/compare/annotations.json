@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "about": "Reviewed pilot annotations for the contrast-links comparison. They locate representative elements; they are not a conformance audit and they do not replace the recorded axe results in results.json. Selectors were checked against the built before and after snapshots in both themes.",
+  "schemaVersion": 2,
+  "about": "Reviewed annotations for the comparison lab: the Phase 1 contrast-links findings and Phase 2 findings for focus-visible, skipto, link-states, light-choice and their union in all. They locate representative elements; they are not a conformance audit and they do not replace the recorded axe results in results.json. Selectors were checked against the built before and after snapshots in both themes.",
   "annotations": [
     {
       "id": "contrast-footer-license",
@@ -278,6 +278,163 @@
         "Before: the links are blue and not underlined. After: the links are underlined."
       ],
       "expectedAfter": "In-text links are underlined in the dark theme, so they do not rely on colour alone; the link-in-text-block rule records no violation for this page."
+    },
+    {
+      "id": "focus-visible-nav",
+      "variants": ["focus-visible", "all"],
+      "pages": ["", "faq/"],
+      "classification": "violation",
+      "priority": 70,
+      "title": "Top-navigation link focus ring",
+      "description": "Keyboard focus on the navigation links uses the browser's default 1px ring. In the dark theme its fixed blue is about 2.6:1 against the page, below the 3:1 needed to see a focus indicator; in the light theme it is still only the thin default ring. The change adds a 3px ring with a theme-dependent outline colour.",
+      "source": { "kind": "manual", "check": "focus-visible", "status": "reviewed" },
+      "rule": { "wcag": ["2.4.7", "1.4.11"] },
+      "references": [
+        { "label": "WCAG 2.4.7 Focus Visible", "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html" },
+        { "label": "WCAG 1.4.11 Non-text Contrast", "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html" }
+      ],
+      "interaction": {
+        "kind": "keyboard",
+        "summary": "Click once on empty page space inside the frame, then press Tab until the highlighted navigation link has focus. Press Tab in each frame separately: keyboard focus is not mirrored. The numbered marker sits 8px outside the control so it does not cover the real focus ring."
+      },
+      "beforeTargets": [
+        { "kind": "element", "selector": ".topnav li:first-child a", "label": "First top-navigation link", "outset": 8 }
+      ],
+      "afterTargets": [
+        { "kind": "element", "selector": ".topnav li:first-child a", "label": "First top-navigation link", "outset": 8 }
+      ],
+      "steps": [
+        "Open Home or FAQ. Choose Light, test the focus ring, then choose Dark and repeat; the frames reload for each theme.",
+        "Click once on empty page space inside the Before frame (not on a link), then press Tab until the first top-navigation link has focus.",
+        "Look at the ring around that link: Before is the browser's thin default ring. In the dark theme it is hard to see against the page.",
+        "Repeat in the After frame. Its ring is 3px wide, blue in the light theme and yellow in the dark theme.",
+        "Use the Space or Enter key on a control if you want to confirm focus still works; the marker never takes focus or changes the frame."
+      ],
+      "expectedAfter": "At least a 3px focus indicator is visible around the focused navigation link and reaches 3:1 against the page in both themes; the automated focus-visible check passes on the same stop."
+    },
+    {
+      "id": "focus-visible-faq",
+      "variants": ["focus-visible", "all"],
+      "pages": ["faq/"],
+      "classification": "violation",
+      "priority": 71,
+      "title": "FAQ question summary focus ring",
+      "description": "The FAQ's question summaries are keyboard controls. They get the same thin browser-default outline as the rest of the site, so the focus position is hard to see, especially in the dark theme. The change gives them the same 3px theme-coloured ring.",
+      "source": { "kind": "manual", "check": "focus-visible", "status": "reviewed" },
+      "rule": { "wcag": ["2.4.7", "1.4.11"] },
+      "references": [
+        { "label": "WCAG 2.4.7 Focus Visible", "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html" },
+        { "label": "WCAG 1.4.11 Non-text Contrast", "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html" }
+      ],
+      "interaction": {
+        "kind": "keyboard",
+        "summary": "Press Tab (after clicking empty page space inside the frame) until the first FAQ question summary has focus. Try Enter to expand it and Tab again to reach the next control. Test each frame separately; the marker sits 8px outside the summary so it does not cover the focus ring."
+      },
+      "beforeTargets": [
+        { "kind": "element", "selector": "details.faq-item:first-of-type > summary", "label": "First FAQ question summary", "outset": 8 }
+      ],
+      "afterTargets": [
+        { "kind": "element", "selector": "details.faq-item:first-of-type > summary", "label": "First FAQ question summary", "outset": 8 }
+      ],
+      "steps": [
+        "Open FAQ and choose Dark. Then repeat in the light theme.",
+        "Click once on empty page space inside the Before frame, press Tab until the first FAQ question summary (When will the CFP open?) has focus, and look at the outline.",
+        "Press Enter to expand that question, then Tab to the next control to see the focus indicator move.",
+        "Do the same in the After frame: the focus ring is 3px, blue in the light theme and yellow in the dark theme."
+      ],
+      "expectedAfter": "The focused FAQ summary has a visible 3px indicator that reaches 3:1 against the page in both themes; keyboard activation still expands it."
+    },
+    {
+      "id": "skip-link-reveal",
+      "variants": ["skipto", "all"],
+      "pages": ["", "faq/"],
+      "classification": "violation",
+      "priority": 80,
+      "title": "No skip link before the header navigation",
+      "description": "Before has no link to skip past the header navigation. After adds a native HTML skip link as the first Tab stop. It is clipped with clip-path: inset(50%) until it receives focus, so the viewer refuses to draw a marker on the hidden link; press Tab in the After frame and the marker appears on the revealed link. Enter moves focus to main.",
+      "source": { "kind": "manual", "check": "skipto", "status": "reviewed" },
+      "rule": { "wcag": ["2.4.1"] },
+      "references": [
+        { "label": "WCAG 2.4.1 Bypass Blocks", "url": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html" }
+      ],
+      "interaction": {
+        "kind": "keyboard",
+        "summary": "Press Tab in each frame. In Before focus goes straight into the header navigation; in After the first Tab stop reveals the Skip to main content link. Press Enter to move focus to main. A clipped target is reported as hidden until focused and is never marked as if it were visible."
+      },
+      "beforeTargets": [
+        { "kind": "region", "selector": ".site-header", "label": "Header navigation (no skip link before it)" },
+        { "kind": "missing", "selector": "a.skip-link", "label": "No skip link exists in Before" }
+      ],
+      "afterTargets": [
+        { "kind": "element", "selector": "a.skip-link", "label": "“Skip to main content” link, visible only while focused", "state": "focus", "outset": 6 }
+      ],
+      "steps": [
+        "Open Home or FAQ in the light theme. Click once on empty page space inside the Before frame, then press Tab: focus enters the header navigation with no skip link.",
+        "Do the same in the After frame. The first Tab stop is the revealed Skip to main content link; the marker appears only while it has focus.",
+        "Press Enter. Focus moves to the main content. Press Tab again to confirm the next stop is not back in the header.",
+        "Choose Dark and repeat in both frames, then use Open in a new window to check the After page without the other frame."
+      ],
+      "expectedAfter": "The first Tab stop is a visible native skip link; Enter moves focus to main, and the next Tab continues in the content. The skip link is hidden again when focus leaves it."
+    },
+    {
+      "id": "link-hover-visited",
+      "variants": ["link-states", "all"],
+      "pages": ["faq/"],
+      "classification": "enhancement",
+      "priority": 90,
+      "title": "Hover and visited feedback on text links",
+      "description": "Footer and in-text links look the same after a visit, and hovering a footer link changes nothing. This is an enhancement, not a WCAG failure. The change adds a hover colour with a 2px underline and a separate visited colour. Browsers hide :visited from scripts for privacy, so the visited colour must be checked in the frame's own history; the automated check reads the declared colour token instead.",
+      "source": { "kind": "manual", "check": "link-states", "status": "reviewed" },
+      "references": [
+        { "label": "MDN: :visited privacy limits", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/:visited" }
+      ],
+      "interaction": {
+        "kind": "pointer",
+        "summary": "Hover the CC BY 4.0 footer link or the “news” link in the first FAQ answer. For the visited state, follow an in-text link in the After frame and return; the frame has its own browsing history. The visited colour is not exposed to getComputedStyle, so the recorded check reads the declared token and this finding is an enhancement."
+      },
+      "beforeTargets": [
+        { "kind": "element", "selector": "footer .license a[href*=\"creativecommons.org\"]", "label": "CC BY 4.0 footer link" },
+        { "kind": "element", "selector": ".article a[href*=\"news\"]", "label": "In-text “news” link in the first FAQ answer" }
+      ],
+      "afterTargets": [
+        { "kind": "element", "selector": "footer .license a[href*=\"creativecommons.org\"]", "label": "CC BY 4.0 footer link" },
+        { "kind": "element", "selector": ".article a[href*=\"news\"]", "label": "In-text “news” link in the first FAQ answer" }
+      ],
+      "steps": [
+        "Open FAQ and hover the CC BY 4.0 link in the footer. Before: nothing changes. After: the colour changes and the underline becomes 2px.",
+        "Hover the “news” link in the first FAQ answer and compare both frames.",
+        "In After, follow an in-text link to another page and come back with the browser's Back button; the link should now use the visited colour. This relies on the frame's browsing history and is not visible in a fresh profile.",
+        "Choose Dark and repeat. The declared hover and visited colours must stay readable in both themes."
+      ],
+      "expectedAfter": "Hover changes the colour and thickens the underline to 2px; the visited colour is distinct and at least 4.5:1 against the page in both themes. This is an enhancement; the link-states check reads the declared visited token because browsers hide rendered :visited styles."
+    },
+    {
+      "id": "light-choice-prefers-light",
+      "variants": ["light-choice"],
+      "pages": ["*"],
+      "conditions": { "siteTheme": "light", "osTheme": "dark", "osThemeSimulation": "css-only" },
+      "classification": "violation",
+      "priority": 100,
+      "title": "Light chosen, but the page stays dark",
+      "description": "With the operating system in dark mode and Light chosen with the site's own toggle, the page keeps its dark colours because the prefers-color-scheme rule also matches :root. The one-line change limits that rule to :root:not([data-theme='light']), so an explicit Light choice wins. This variant is the historical layout the pull request was written for; current upstream main already contains the same fix.",
+      "source": { "kind": "manual", "check": "light-choice", "status": "reviewed" },
+      "interaction": {
+        "kind": "preference",
+        "summary": "Set Site theme to Light. On a dark OS, Before stays dark and After is light. If your OS is light, tick Simulate a dark-mode OS (CSS only): it rewrites the prefers-color-scheme media query only, while page scripts still see the real OS setting. Because Light is explicitly stored, that is enough to reproduce this CSS-only bug. Actual and simulated OS conditions are labelled separately."
+      },
+      "beforeTargets": [
+        { "kind": "region", "selector": "main h1", "label": "Page heading in the historical layout (the page background stays dark in Before)" }
+      ],
+      "afterTargets": [
+        { "kind": "region", "selector": "main h1", "label": "Page heading in the historical layout (the page background is light in After)" }
+      ],
+      "steps": [
+        "Choose Light in the Site theme control above the frames. This stores the same choice the site's own toggle uses.",
+        "If your OS is in dark mode, the Before page stays dark anyway; After is light. If your OS is light, tick Simulate a dark-mode OS (CSS only) and reload the frames by choosing Light again if needed.",
+        "Look at the page background around the heading: Before is still dark although Light was chosen; After is light in both conditions.",
+        "Read the Current view line: it reports the actual OS setting and says when the CSS-only simulation is on. The simulation does not change what the page's script reads as the OS preference."
+      ],
+      "expectedAfter": "The page shows the light background and dark text although the OS prefers dark, because the explicit Light choice overrides the media query. The same fix is already in the current upstream main column."
     }
   ]
 }

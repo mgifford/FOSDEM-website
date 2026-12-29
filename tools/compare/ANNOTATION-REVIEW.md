@@ -1,11 +1,14 @@
 # Accessibility annotation pilot: review pack
 
-This is the Phase 1 colour-contrast pilot for
-[issue #46](https://github.com/mgifford/FOSDEM-website/issues/46), shipped in
-[PR #47](https://github.com/mgifford/FOSDEM-website/pull/47). It helps a reviewer answer
-**“where do I look to understand what this change improves?”** for the `contrast-links` comparison.
-It is live at
-<https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>.
+This is the review packet for the accessibility annotation layer in the comparison lab for
+[issue #46](https://github.com/mgifford/FOSDEM-website/issues/46). It helps a reviewer answer
+**“where do I look to understand what this change improves?”** across the reviewed changes.
+Phase 1, the colour-contrast pilot, shipped in
+[PR #47](https://github.com/mgifford/FOSDEM-website/pull/47). Phase 2 adds reviewed findings for
+`focus-visible`, `skipto`, `link-states`, `light-choice` and the union in `all`, plus a test that
+resolves every target against the real built snapshots. The comparison is live at
+<https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>; pages rebuild
+from `main`, so Phase 2 is visible there only after this branch merges.
 
 It is an inspection and education layer over recorded evidence. It is not a scanner, a remediation
 overlay or a conformance audit. The local build below is still the way to check a change to it; the
@@ -18,12 +21,13 @@ npm ci --prefix tools/compare
 npx --prefix tools/compare playwright install chromium
 tools/compare/build.sh
 node tools/compare/test.mjs
+node tools/compare/annotations.test.mjs
 node tools/compare/viewer.test.mjs
 node tools/compare/serve.mjs
 ```
 
 Open <http://127.0.0.1:8093/#variant=contrast-links&page=>. If the pinned Chromium cannot be downloaded,
-set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the two Node scripts.
+set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the Node test scripts.
 
 ### What to look for, step by step
 
@@ -76,13 +80,48 @@ set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the two Node sc
 The fixture suite covers the failure paths that are hard to produce by hand: missing, ambiguous and
 invalid selectors, offscreen targets, unavailable or stale `results.json`, legacy count-only results,
 manual and region findings, repeated elements, iframe navigation/reload, sync scroll on/off, narrow
-viewport, forced colours and reduced motion.
+viewport, forced colours, reduced motion, focus-only targets revealed by real Tab presses, marker
+outset and the CSS-only dark-OS condition.
+
+### Phase 2: try the behavioural findings
+
+13. **Focus-visible (Dark, Home or FAQ).** Choose **Visible keyboard focus**, then **Dark**. Focus a
+    frame and press Tab until the first top-navigation link has focus (in FAQ, use
+    `.topnav li:first-child a`; the FAQ question remains reachable later in the tab order). The
+    numbered outline sits 8px outside the focused control, so it does not cover the real ring.
+    Before has a thin browser default ring; After has a 3px ring, yellow in dark and blue in light.
+    Try the first FAQ question summary too, and press Enter to expand it. The annotation meta reads
+    **needs keyboard interaction**.
+14. **Skip link (skipto).** Choose **Skip to main content** and Home. Tab in Before: focus goes
+    straight into the header navigation (the marker is on the header region). Tab in After: the
+    first stop is the Skip to main content link. It is clipped with `clip-path: inset(50%)` until
+    focused, so there is no marker while it is hidden; focus it with a real Tab press and the After
+    marker appears. Press Enter and focus is on main; press Tab again and the header is not visited.
+    When focus leaves, the marker and the focused state disappear.
+15. **Hover and visited (link-states).** Choose **Link hover and visited colours** and FAQ.
+    **Hover** the CC BY 4.0 link in the footer: Before does not change; After changes colour and
+    underlines by 2px. The annotation is **Enhancement — not a violation**, and its interaction
+    says the visited colour cannot be read back by script; follow an in-text link and return to see
+    it in the frame's own history. The automated check reads the declared visited token instead.
+16. **Light choice under a simulated dark OS.** Choose **Light choice overrides a dark OS** and tick
+    **Simulate a dark-mode OS (CSS only)** (or use an actual dark OS). With Light chosen, Before
+    stays dark and After is light. The finding only becomes active when the condition is met; it is
+    listed as not tested otherwise. **Current view** names the actual OS preference and says the
+    CSS-only simulation rewrites the media query while page scripts still see the real setting.
+    The historical variant's pages use its old layout. Current upstream main, shown in the third
+    results column, already has the same fix.
+17. **Union in `all`.** Choose **Everything together** and Home or FAQ. It carries the contrast
+    findings plus the focus-visible, skip-link and link-states annotations, with the same stable
+    ids and no duplicate markers. `all` merges the four change branches (contrast, focus, skipto and
+    link-states); the historical `light-choice` variant is not part of that merge because upstream
+    main already contains its fix.
 
 ## Screenshots
 
-These were captured from the local built comparison (Chromium 159, 1280 px wide) after the colour
-contrast pilot was implemented. Each image includes the issue panel and the relevant part of the
-frames; the whole page length above the “What differs” section is shown.
+These were captured from the local built comparison (Chromium 159, 1280 px wide). The first six are
+from the colour-contrast pilot; the last four were captured after the Phase 2 annotations and
+viewer changes. Each image includes the issue panel and the relevant part of the frames; the whole
+page length above the “What differs” section is shown.
 
 | State | Image |
 | --- | --- |
@@ -92,10 +131,17 @@ frames; the whole page length above the “What differs” section is shown.
 | On — Dark News current top-navigation link | [issues-on-dark-active-nav.png](screenshots/issues-on-dark-active-nav.png) |
 | On — Dark Calendar in-text link distinction | [issues-on-dark-calendar-link.png](screenshots/issues-on-dark-calendar-link.png) |
 | On — Light News grouped news-list links | [issues-on-light-news-links.png](screenshots/issues-on-light-news-links.png) |
+| On — Dark Home focus ring after a real Tab press (focus-visible) | [issues-on-dark-focus-visible.png](screenshots/issues-on-dark-focus-visible.png) |
+| On — Skip link revealed by Tab in After (skipto) | [issues-on-skip-link-focused.png](screenshots/issues-on-skip-link-focused.png) |
+| On — Light chosen with a simulated dark OS (light-choice) | [issues-on-light-choice-dark-os.png](screenshots/issues-on-light-choice-dark-os.png) |
+| On — FAQ footer link hover in After (link-states) | [issues-on-link-states-hover.png](screenshots/issues-on-link-states-hover.png) |
 
-The enabled screenshots show the numeric Before markers, the neutral **Compare** After markers, the
-selected finding list entry, and the explanatory detail. The disabled screenshot shows the same
-viewer with no annotation UI present.
+The Phase 1 enabled screenshots show the numeric Before markers, the neutral **Compare** After
+markers, the selected finding list entry, and the explanatory detail. The disabled screenshot shows
+the same viewer with no annotation UI present. The Phase 2 screenshots show the keyboard
+interaction blocks, the focus ring with its marker kept outside it, the skip link only after a real
+Tab press, the light-choice condition with its simulation note and the FAQ hover state in After.
+They were captured from the local rebuilt comparison at 1280px, Chromium 159.
 
 ## Structured finding examples
 
@@ -164,11 +210,65 @@ has no corresponding FOSDEM finding:
 ```
 
 The viewer labels it **Manual observation**, renders its supporting link, and does not demand an axe
-match. The other supported states are **violation** (a reviewer-confirmed automated finding),
-**needs-review** (an incomplete engine result or a potential issue that must not be called a
-violation), **enhancement** (not a WCAG failure), and **not tested in this view** when the recorded
-theme/condition does not match the current view. A `missing` target kind records an expected absence,
-such as a skip link that should not exist in Before.
+match. The other supported states are **Automated violation** (axe evidence),
+**Reviewed violation** (curated manual evidence, not an axe match), **Needs review — not a
+violation** (an incomplete engine result or a potential issue that must not be called a violation),
+**Enhancement — not a violation** (not a WCAG failure), and **not tested in this view** when the
+recorded theme/condition does not match the current view. A `missing` target kind records an
+expected absence, such as a skip link that should not exist in Before.
+
+### A state-dependent skip-link finding
+
+The Phase 2 manifest uses the same shape for a target that only exists visually while focused:
+
+```json
+{
+  "id": "skip-link-reveal",
+  "variants": ["skipto", "all"],
+  "pages": ["", "faq/"],
+  "classification": "violation",
+  "source": { "kind": "manual", "check": "skipto", "status": "reviewed" },
+  "rule": { "wcag": ["2.4.1"] },
+  "interaction": {
+    "kind": "keyboard",
+    "summary": "Press Tab in each frame. In After the Skip to main content link is revealed; Enter moves focus to main."
+  },
+  "beforeTargets": [
+    { "kind": "region", "selector": ".site-header", "label": "Header navigation" },
+    { "kind": "missing", "selector": "a.skip-link", "label": "No skip link exists in Before" }
+  ],
+  "afterTargets": [
+    { "kind": "element", "selector": "a.skip-link", "state": "focus", "outset": 6 }
+  ]
+}
+```
+
+The Before target records both the header region (where the missing link would be) and the expected
+absence. After's target exists in the DOM all the time but is clipped by
+`clip-path: inset(50%)` until `:focus`. `getClientRects()` ignores clip-path, so the viewer checks
+the computed clip, reports **hidden until it receives keyboard focus**, and draws no marker. It
+never calls `.focus()`: the marker appears only after a real Tab press, and disappears after focus
+leaves. The `interaction` object is structured, so the prerequisite is not only prose in `steps`.
+
+### A focus-visible finding with an outset
+
+The focus-visible annotations use `interaction.kind: "keyboard"` with a `summary` asking for real
+Tab presses. Their target adds `"outset": 8`, which expands the annotation box on all sides. The
+site's After focus ring is 3px at a 2px offset, so the numbered dashed outline sits outside it
+rather than covering or imitating it. The viewer also reports `state: "focus"` targets as hidden
+until focused and listens for real `focusin`/`focusout` events; it does not autofocus anything.
+
+### Conditions and the CSS-only dark-OS simulation
+
+`conditions.siteTheme` compares with the effective site theme and `conditions.osTheme` with the
+actual OS preference. The historical `light-choice` finding adds
+`"osThemeSimulation": "css-only"` to opt in to the **Simulate a dark-mode OS** checkbox. That
+checkbox rewrites `prefers-color-scheme` media rules only; page scripts still read the real OS
+setting. Because the light-choice bug is entirely in that media query, the simulation is enough to
+reproduce it. Other findings are not satisfied by the simulation. **Recorded conditions** labels
+the distinction and **Current view** always shows the actual OS value alongside the simulation
+state. `annotations.test.mjs` checks both the emulated actual-dark-OS case and that a page really
+applies the site theme named by the finding.
 
 ## Relationship to Sa11y
 
@@ -230,9 +330,13 @@ not the same-origin DOM calls:
 - The recorded conditions are a fresh profile at 1280×800 in Chromium 159 with axe-core 4.11.4. Any
   other width, browser, theme or assistive technology is outside that evidence; the viewer shows a
   warning when the width differs.
-- The manual finding is exercised by the fixture suite; there is no reviewed manual FOSDEM finding in
-  the production manifest yet. Behavioural/state-dependent variants (focus, skip link, hover/visited,
-  explicit Light choice) remain for Phase 2.
+- Phase 2 adds reviewed manual-evidence findings for focus, the skip link, hover/visited and the
+  explicit Light choice. They are practised in the fixture suite and resolved against the real
+  snapshots by `annotations.test.mjs`; they are still not a human screen-reader or keyboard
+  attestation. No VoiceOver/NVDA session has been run.
+- The CSS-only dark-OS simulation is not an operating-system setting. The real-dark-OS path and
+  the annotated themes are exercised under Chromium emulation in the annotation test, but not on a
+  Windows High Contrast desktop or a real browser zoom above the 320px reflow check.
 - No Sa11y or other third-party annotation library or shared package is included.
 - These screenshots came from the local built comparison before merge; the same viewer is now
   deployed on Pages and the main workflow has rebuilt and validated it.

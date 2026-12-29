@@ -107,6 +107,14 @@ const annotations = [
     afterTarget: { kind: 'element', selector: '#offscreen', label: 'Offscreen target' },
   }),
   annotation({
+    id: 'focus-only-target', priority: 35, title: 'Focus-only target',
+    classification: 'manual', source: { kind: 'manual', status: 'reviewed' },
+    description: 'A target that is clipped until it receives keyboard focus.',
+    interaction: { kind: 'keyboard', summary: 'Press Tab to reveal the focus-only target.' },
+    beforeTarget: { kind: 'element', selector: '#focus-only', label: 'Focus-only target', state: 'focus', outset: 10 },
+    afterTarget: { kind: 'element', selector: '#focus-only', label: 'Focus-only target', state: 'focus', outset: 10 },
+  }),
+  annotation({
     id: 'missing-target', priority: 40, title: 'Missing target',
     beforeTarget: { kind: 'element', selector: '#does-not-exist', label: 'Missing target' },
     afterTarget: { kind: 'element', selector: '#does-not-exist', label: 'Missing target' },
@@ -128,6 +136,18 @@ const annotations = [
     afterTarget: { kind: 'element', selector: '#dark', label: 'Dark target' },
   }),
   annotation({
+    id: 'simulated-os', priority: 75, title: 'CSS-only simulated dark OS finding',
+    conditions: { siteTheme: 'light', osTheme: 'dark', osThemeSimulation: 'css-only' },
+    beforeTarget: { kind: 'element', selector: '#dark', label: 'Simulated dark OS target' },
+    afterTarget: { kind: 'element', selector: '#dark', label: 'Simulated dark OS target' },
+  }),
+  annotation({
+    id: 'actual-dark-os', priority: 76, title: 'Actual dark OS only finding',
+    conditions: { siteTheme: 'light', osTheme: 'dark' },
+    beforeTarget: { kind: 'element', selector: '#dark', label: 'Actual dark OS target' },
+    afterTarget: { kind: 'element', selector: '#dark', label: 'Actual dark OS target' },
+  }),
+  annotation({
     id: 'faq-only', priority: 80, title: 'FAQ-specific issue', pages: ['faq/'],
     beforeTarget: { kind: 'element', selector: '#faq-issue', label: 'FAQ target' },
     afterTarget: { kind: 'element', selector: '#faq-issue', label: 'FAQ target' },
@@ -145,7 +165,7 @@ function fixturePage(title, main) {
     '<html lang="en" data-theme="light">',
     '<head><meta charset="utf-8">',
     `<title>${title}</title>`,
-    '<style>body{margin:0;font:16px/1.5 sans-serif}.region{padding:8px}.multi{padding:4px}.spacer{height:1800px}</style>',
+    '<style>body{margin:0;font:16px/1.5 sans-serif}.region{padding:8px}.multi{padding:4px}.spacer{height:1800px}.focus-only:not(:focus){clip-path:inset(50%)}</style>',
     '<script>try { const saved = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch {}</script>',
     '</head><body>',
     main,
@@ -154,6 +174,7 @@ function fixturePage(title, main) {
 }
 
 const HOME = fixturePage('Fixture home', [
+  '<div class="focus-fixture"><a id="focus-start" href="#auto">Start</a> <a id="focus-only" class="focus-only" href="#auto">Focus-only link</a></div>',
   '<header><a id="to-faq" href="faq/">Go to FAQ</a> <a id="second-link" href="faq/#auto">Second link</a></header>',
   '<main>',
   '<h1 id="auto">Automated target</h1>',
@@ -296,13 +317,13 @@ try {
     const outlineBefore = await page.evaluate(() => { try { return getComputedStyle(document.getElementById('before').contentDocument.activeElement).outlineStyle; } catch { return 'error'; } });
 
     await toggleOnByKeyboard(page);
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 5000 });
     ok('Space toggles the native checkbox on', await page.locator('#show-issues').isChecked());
     ok('the checkbox is exposed as a named checkbox', await page.getByRole('checkbox', { name: 'Show accessibility issues' }).count() === 1);
     ok('finding buttons expose their names to assistive technology', await page.getByRole('button', { name: /Visible automated issue/ }).count() === 1);
     ok('the panel appears above the frames', await page.locator('#issues-panel').isVisible());
-    ok('grouped findings are listed', (await page.locator('#issue-list .issue-item').count()) === 7);
+    ok('grouped findings are listed', (await page.locator('#issue-list .issue-item').count()) === 8);
     ok('the first finding makes the toggle state clear', (await page.locator('#issues-toggle-state').innerText()) === 'On');
     eq('five visible targets are drawn', await markers(page, 'before'), 5);
     eq('a manual region is drawn as a region', await markers(page, 'before', 'manual-region'), 1);
@@ -325,6 +346,26 @@ try {
     ok('detail says the After marker is only a comparison location', detail.includes('not proof that the issue is fixed'));
     ok('detail does not count incomplete results as violations', detail.includes('incomplete result'));
     ok('manual annotation says it is a manual observation', (await page.locator('#issue-list').innerText()).includes('Manual observation'));
+    ok('a focus-only target starts hidden, not marked', (await page.locator('[data-issue-id="focus-only-target"]').innerText()).includes('hidden until it receives keyboard focus'));
+    eq('a clipped focus-only target draws no marker', await markers(page, 'before', 'focus-only-target'), 0);
+    ok('the structured keyboard interaction is exposed in the list', (await page.locator('[data-issue-id="focus-only-target"]').innerText()).includes('needs keyboard interaction'));
+    await page.locator('[data-issue-id="focus-only-target"] .issue-jump').click();
+    await page.waitForFunction(() => document.getElementById('issue-detail').textContent.includes('Keyboard interaction'), null, { timeout: 5000 });
+    ok('the detail shows the structured interaction instruction', (await page.locator('#issue-detail').innerText()).includes('Press Tab to reveal the focus-only target.'));
+    ok('the detail says the After target is hidden until focused', (await page.locator('#issue-detail').innerText()).includes('hidden until it receives keyboard focus'));
+    await page.frameLocator('#before').locator('#focus-start').focus();
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => document.getElementById('before').contentDocument.activeElement.id === 'focus-only', null, { timeout: 5000 });
+    ok('a real Tab press focuses the focus-only target', await page.evaluate(() => document.getElementById('before').contentDocument.activeElement.id === 'focus-only'));
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="focus-only-target"]').length === 1, null, { timeout: 5000 });
+    ok('focusing the target reveals its marker', (await markers(page, 'before', 'focus-only-target')) === 1);
+    const focusMarker = await page.locator('#markers-before .issue-mark[data-issue="focus-only-target"]').first().boundingBox();
+    const focusTarget = await page.frameLocator('#before').locator('#focus-only').boundingBox();
+    ok('the outset keeps the marker clear of the focused control', focusMarker && focusTarget && focusMarker.x < focusTarget.x - 5 && focusMarker.width > focusTarget.width + 5, JSON.stringify({ focusMarker, focusTarget }));
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => document.getElementById('before').contentDocument.activeElement.id === 'to-faq', null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="focus-only-target"]').length === 0, null, { timeout: 5000 });
+    ok('leaving the target removes its marker and restores the hidden-until-focus state', (await page.locator('[data-issue-id="focus-only-target"]').innerText()).includes('hidden until it receives keyboard focus'));
     ok('toggling the overlay leaves the tested document unchanged', (await page.evaluate(() => document.getElementById('before').contentDocument.body.innerHTML)) === frameBefore);
     await page.frameLocator('#before').locator('#to-faq').focus();
     await page.keyboard.press('Tab');
@@ -360,7 +401,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
     await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
     await page.locator('button[data-theme="dark"]').click();
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 1 && document.querySelector('#issue-list').textContent.includes('Dark theme only') && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="dark-only"]').length === 1, null, { timeout: 5000 });
@@ -370,7 +411,7 @@ try {
     ok('URL hash now names the dark-only finding', (await page.evaluate(() => location.hash)).includes('issue=dark-only'));
 
     await page.locator('button[data-theme="light"]').click();
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7 && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8 && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 8000 });
     await page.locator('#page').selectOption('faq/');
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 2 && document.querySelector('#issue-list').textContent.includes('FAQ-specific issue'), null, { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 2, null, { timeout: 5000 });
@@ -429,6 +470,44 @@ try {
   }
 
   // ---------------------------------------------------------------------------------------------
+  // Conditions: an ordinary OS condition is not satisfied by the CSS-only simulation; a finding
+  // that opts into the simulation is. A frame that has not finished loading is not a missing target.
+  // ---------------------------------------------------------------------------------------------
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
+    ok('an OS-dark condition does not match a light OS', (await page.locator('#issues-not-tested').innerText()).includes('Actual dark OS only finding'));
+    ok('the opt-in simulation condition is not tested before the simulation is on', (await page.locator('#issues-not-tested').innerText()).includes('CSS-only simulated dark OS finding'));
+    await page.locator('#darkos').check();
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 9, null, { timeout: 8000 });
+    ok('the CSS-only dark OS simulation satisfies an opt-in condition', (await page.locator('#issue-list').innerText()).includes('CSS-only simulated dark OS finding'));
+    ok('a finding that does not opt in stays not tested under simulation', (await page.locator('#issues-not-tested').innerText()).includes('Actual dark OS only finding'));
+    await page.waitForFunction(() => document.getElementById('issue-detail').textContent.includes('page scripts still see the actual OS setting'), null, { timeout: 5000 });
+    ok('the current view distinguishes the actual OS from the CSS-only simulation', (await page.locator('#issue-detail').innerText()).includes('dark-OS CSS simulation on'));
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/before/**', async (route) => { await gate; await route.continue(); });
+    await page.goto(`${base}#variant=contrast-links&page=&issues=1`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.querySelector('#intro')?.textContent.startsWith('Left:'), null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 8000 });
+    await page.waitForFunction(() => document.getElementById('issue-list').textContent.includes('has not finished loading'), null, { timeout: 5000 });
+    const loadingText = await page.locator('#issue-list').innerText();
+    ok('an unfinished frame is reported as loading, not as a missing target', loadingText.includes('has not finished loading') && !loadingText.includes('target not found'));
+    release();
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 8000 });
+    ok('the annotation resolves once the frame has finished loading', (await page.locator('#issue-list').innerText()).includes('target highlighted'));
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------
   // Previous/Next/Locate by real keyboard presses, offscreen target, sync scroll, navigation/reload.
   // ---------------------------------------------------------------------------------------------
   {
@@ -436,19 +515,19 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
     await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
-    ok('issue position starts at 1 of 7', (await page.locator('#issue-position').innerText()).includes('1 of 7'));
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
+    ok('issue position starts at 1 of 8', (await page.locator('#issue-position').innerText()).includes('1 of 8'));
 
     await page.locator('#next-issue').focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('issue-position').textContent.includes('2 of 7'), null, { timeout: 5000 });
-    ok('Next works from the keyboard', (await page.locator('#issue-position').innerText()).includes('2 of 7'));
+    await page.waitForFunction(() => document.getElementById('issue-position').textContent.includes('2 of 8'), null, { timeout: 5000 });
+    ok('Next works from the keyboard', (await page.locator('#issue-position').innerText()).includes('2 of 8'));
     eq('Next selects the second finding', await page.locator('#issue-list .issue-item').nth(1).locator('.issue-jump').getAttribute('aria-pressed'), 'true');
     eq('Next does not move keyboard focus out of the Previous/Next group', await page.evaluate(() => document.activeElement.id), 'next-issue');
     await page.locator('#prev-issue').focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('issue-position').textContent.includes('1 of 7'), null, { timeout: 5000 });
-    ok('Previous works from the keyboard', (await page.locator('#issue-position').innerText()).includes('1 of 7'));
+    await page.waitForFunction(() => document.getElementById('issue-position').textContent.includes('1 of 8'), null, { timeout: 5000 });
+    ok('Previous works from the keyboard', (await page.locator('#issue-position').innerText()).includes('1 of 8'));
 
     const offscreenButton = page.locator('[data-issue-id="offscreen-target"] .issue-jump');
     await offscreenButton.focus();
@@ -457,7 +536,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="offscreen-target"]').length > 0, null, { timeout: 5000 });
     ok('Locate scrolls an offscreen target into view', (await page.evaluate(() => document.getElementById('before').contentWindow.scrollY)) > 100);
     ok('the offscreen finding gets a marker after Locate', (await markers(page, 'before', 'offscreen-target')) > 0);
-    ok('the located position is reported', (await page.locator('#issue-position').innerText()).includes('4 of 7'));
+    ok('the located position is reported', (await page.locator('#issue-position').innerText()).includes('4 of 8'));
 
     // The existing sync-scroll feature still mirrors normal scrolling, and can be turned off.
     await page.evaluate(() => { for (const id of ['before', 'after']) document.getElementById(id).contentWindow.scrollTo(0, 0); });
@@ -501,7 +580,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
     await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 7, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
     const overflow = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
     ok('the viewer controls do not overflow a 320px reflow viewport', overflow.scroll <= overflow.inner, JSON.stringify(overflow));
     ok('the issues toggle is still usable at a narrow width', await page.locator('#show-issues').isVisible());
