@@ -48,6 +48,7 @@ python3 "$repo/scripts/fetch-pretalx.py" "$EVENT" -o "$work/pretalx"
 data_hash="$(cat "$work/pretalx"/*.json | shasum -a 256 | cut -d' ' -f1)"
 data_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 hugo_version="$(hugo version | cut -d' ' -f1-2)"
+lab_commit="$(git -C "$repo" rev-parse HEAD)"
 # Public URL of this repository, used for branch links in the viewer.
 if [ -n "${GITHUB_REPOSITORY:-}" ]; then repo_url="https://github.com/$GITHUB_REPOSITORY"
 else repo_url="$(git -C "$repo" remote get-url origin 2>/dev/null | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$##' || true)"; fi
@@ -138,12 +139,14 @@ while IFS=$'\t' read -r slug ref merge forge current; do
   git -C "$repo" worktree remove --force "$src"
 done < "$work/variants.tsv"
 
-python3 - "$VARIANTS" "$work/stats" "$OUT/variants.json" "$UPSTREAM_URL" "$up_full" "$up_date" "$EVENT" "$data_hash" "$data_time" "$hugo_version" "$repo_url" "$PUBLIC_BASE" <<'PY'
+python3 - "$VARIANTS" "$work/stats" "$OUT/variants.json" "$UPSTREAM_URL" "$up_full" "$up_date" "$EVENT" "$data_hash" "$data_time" "$hugo_version" "$repo_url" "$PUBLIC_BASE" "$lab_commit" <<'PY'
 import json,sys,os
 variants=json.load(open(sys.argv[1])); stats=sys.argv[2]
 out={"upstream":{"url":sys.argv[4],"sha":sys.argv[5][:7],"full_sha":sys.argv[5],"date":sys.argv[6]},
      "data":{"event":sys.argv[7],"sha256":sys.argv[8],"fetched":sys.argv[9]},
-     "hugo":sys.argv[10],"repo":sys.argv[11],"public_base":sys.argv[12],"variants":[],"failed":[]}
+     "hugo":sys.argv[10],"repo":sys.argv[11],"public_base":sys.argv[12],
+     "lab":{"commit":sys.argv[13],"short":sys.argv[13][:7],"built":sys.argv[9]},
+     "variants":[],"failed":[]}
 for v in variants:
     s=open(os.path.join(stats,v["slug"])).read().split()
     if s[0]=="failed": out["failed"].append(v["slug"]); continue

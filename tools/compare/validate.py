@@ -27,9 +27,11 @@ if need(compare / "index.html") and need(compare / "variants.json"):
         errors.append(f"variants failed to build: {', '.join(data['failed'])}")
     if not data.get("variants"):
         errors.append("no variants were built")
-    for key in ("upstream", "data", "hugo"):
+    for key in ("upstream", "data", "hugo", "lab"):
         if not data.get(key):
             errors.append(f"variants.json has no '{key}' provenance")
+    if data.get("lab") and not data["lab"].get("commit"):
+        errors.append("variants.json lab provenance has no commit")
     for v in data.get("variants", []):
         slug = v["slug"]
         need(compare / "after" / slug / "index.html")

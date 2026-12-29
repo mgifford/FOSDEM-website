@@ -43,6 +43,8 @@ jobs:
         run: node tools/compare/test.mjs
       - name: Resolve annotations against the built before and after snapshots
         run: node tools/compare/annotations.test.mjs
+      - name: Inventory, navigation and grouped-target counts
+        run: node tools/compare/inventory.test.mjs
       - name: Viewer annotation tests
         run: node tools/compare/viewer.test.mjs
       - name: Add the Pages landing page
