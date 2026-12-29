@@ -674,9 +674,12 @@ try {
     await page.waitForFunction(() => document.getElementById('issue-list').textContent.includes('has not finished loading'), null, { timeout: 5000 });
     const loadingText = await page.locator('#issue-list').innerText();
     ok('an unfinished frame is reported as loading, not as a missing target', loadingText.includes('has not finished loading') && !loadingText.includes('target not found'));
+    await page.locator('#locate-issue').click();
     release();
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 8000 });
     ok('the annotation resolves once the frame has finished loading', (await page.locator('#issue-list').innerText()).includes('in view'));
+    await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Located'), null, { timeout: 5000 });
+    ok('Locate waits for a still-loading frame instead of doing nothing', (await page.locator('#status').innerText()).startsWith('Located'));
     await context.close();
   }
 

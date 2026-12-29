@@ -165,6 +165,12 @@ outset and the CSS-only dark-OS condition.
     only then gets its After marker; Enter moves focus to `main`, and the marker disappears when
     focus leaves. This is the same real-keyboard state as Phase 2, now reachable from the full
     inventory. See [the focused skip-link screenshot](screenshots/issues-inventory-skip-link-focused.png).
+23. **Locate during loading.** Open a comparison and press **Locate selected issue** while the
+    frame still says **the frame has not finished loading**. The status line says it is waiting;
+    when both frames have loaded, the locate continues and scrolls to the target. Previously this
+    click resolved against a loading document and appeared to do nothing. The fixture regression
+    holds the Before response behind a gate, clicks Locate, releases the gate, and asserts the
+    `Located` status.
 
 The count assertions for this follow-up are derived from the manifest in
 `inventory.test.mjs`: for `all`, Home is 3 findings in both themes, FAQ is 6 Light / 4 Dark and

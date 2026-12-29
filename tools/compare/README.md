@@ -106,7 +106,9 @@ recorded findings in `results.json`, then:
   All old `#variant=…&page=…` links and aliases still work; the extra parameters are optional.
   If a requested finding needs a different recorded condition, its selection is preserved and the
   detail says what is missing, offers a link with the condition, and an explicit button switches the
-  recorded page/site theme. It never silently substitutes another annotation.
+  recorded page/site theme. It never silently substitutes another annotation. Activating Locate
+  while either frame is still loading waits for both frames, then scrolls to the target instead of
+  doing nothing.
 
 The overlays live in a `pointer-events: none; aria-hidden="true"` layer owned by the viewer. They do not
 change the tested site's DOM, tab order, focus indicator or layout. Turning the toggle off removes the
