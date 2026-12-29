@@ -123,13 +123,22 @@ try {
   async function waitForView(pagePath, theme) {
     const ids = expectedFor(pagePath, theme);
     const joined = ids.join(',');
-    await page.waitForFunction(({ pagePath, theme, joined }) => {
-      const doc = document.getElementById('before').contentDocument;
+    const beforePath = `/before/${allVariant.before_sha}/${pagePath}`;
+    const afterPath = `/after/${allVariant.slug}/${pagePath}`;
+    await page.waitForFunction(({ pagePath, theme, joined, beforePath, afterPath }) => {
+      const beforeFrame = document.getElementById('before');
+      const afterFrame = document.getElementById('after');
+      const before = beforeFrame.contentDocument;
+      const after = afterFrame.contentDocument;
       const current = [...document.querySelectorAll('#issue-list .issue-item')]
         .map((item) => item.dataset.issueId).sort().join(',');
       return document.getElementById('page').value === pagePath &&
-        doc?.documentElement?.getAttribute('data-theme') === theme && current === joined;
-    }, { pagePath, theme, joined }, { timeout: 15000 });
+        beforeFrame.contentWindow.location.pathname.endsWith(beforePath) &&
+        afterFrame.contentWindow.location.pathname.endsWith(afterPath) &&
+        before?.readyState === 'complete' && after?.readyState === 'complete' &&
+        before?.documentElement?.getAttribute('data-theme') === theme &&
+        after?.documentElement?.getAttribute('data-theme') === theme && current === joined;
+    }, { pagePath, theme, joined, beforePath, afterPath }, { timeout: 15000 });
   }
   function okCounts(label, count) {
     pass(`${label}: ${count} applicable reviewed annotation record${count === 1 ? '' : 's'}`);
@@ -189,8 +198,11 @@ try {
   if (!(await page.locator('#issue-detail').innerText()).includes('site theme dark')) fail('the requested dark finding does not name the required site theme');
   await page.waitForFunction(() => document.getElementById('apply-recorded-conditions') !== null, null, { timeout: 5000 });
   await page.locator('#apply-recorded-conditions').click();
-  await page.waitForFunction(() => document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'dark' &&
-    document.querySelector('[data-issue-id="link-distinction-practical"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 15000 });
+  await waitForView('practical/', 'dark');
+  await page.waitForFunction(() => document.querySelector('[data-issue-id="link-distinction-practical"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 15000 });
+  await page.locator('#locate-issue').click();
+  await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Located'), null, { timeout: 15000 });
+  await page.waitForTimeout(500);
   pass('applying the recorded site theme fixes the deep-link selection and locates the finding');
 
   // Exact counts: the group is one annotation record with eight target elements.

@@ -50,6 +50,9 @@ navigation. The follow-up adds:
   target counts and independent Before/After scroll positions;
 - a `lab` object in `variants.json` (`commit`, `short`, `built`) and a **Lab build** provenance
   line, shown separately from the Before/After SHAs. The Pages workflow runs the inventory test.
+- `openIssue` also waits for both frames before locating when Locate is used during a first load
+  or frame navigation. This was a follow-up after the merged follow-up: a click while the frame
+  was still loading used to resolve to nothing and appear inert.
 
 Run all checks after building: `node tools/compare/test.mjs`, `node tools/compare/annotations.test.mjs`,
 `node tools/compare/inventory.test.mjs`, `node tools/compare/viewer.test.mjs`, then

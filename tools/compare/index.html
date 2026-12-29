@@ -1308,9 +1308,17 @@
       for (const f of Object.values(frames)) { try { f.contentWindow.location.reload(); } catch {} }
       if (showIssues.checked) refreshIssues(false);
     }
-    if (pageChange || themeChange) {
-      if (showIssues.checked) $('status').textContent = `Opening ${a.title || a.id}: ${pageLabel(targetPath)}${wantTheme ? ` in the ${wantTheme} site theme` : ''}.`;
-      const ready = await waitFor(() => framesShowing(currentPath, wantTheme || null), 10000);
+    // A page or theme change needs a wait, and so does a click on Locate that arrives while the
+    // first load (or a frame navigation) is still in progress. Without this a loading target
+    // resolves to nothing and the button appears to do nothing.
+    const needWait = pageChange || themeChange || !framesShowing(currentPath, wantTheme || null);
+    if (needWait) {
+      if (showIssues.checked) {
+        $('status').textContent = pageChange || themeChange
+          ? `Opening ${a.title || a.id}: ${pageLabel(targetPath)}${wantTheme ? ` in the ${wantTheme} site theme` : ''}.`
+          : `Waiting for the frames to finish loading before locating ${a.title || a.id}.`;
+      }
+      const ready = await waitFor(() => framesShowing(currentPath, wantTheme || null), 15000);
       if (request !== openRequest) return false;
       if (!ready) {
         updateIssueSelection();
