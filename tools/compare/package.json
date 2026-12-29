@@ -6,6 +6,7 @@
   "scripts": {
     "build": "./build.sh",
     "test": "node test.mjs",
+    "test:annotations": "node annotations.test.mjs",
     "test:viewer": "node viewer.test.mjs"
   },
   "devDependencies": {
