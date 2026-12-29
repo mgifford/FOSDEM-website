@@ -1,13 +1,15 @@
 # Accessibility annotation pilot: review pack
 
 This is the Phase 1 colour-contrast pilot for
-[issue #46](https://github.com/mgifford/FOSDEM-website/issues/46), in
-[draft PR #47](https://github.com/mgifford/FOSDEM-website/pull/47). It helps a reviewer answer
+[issue #46](https://github.com/mgifford/FOSDEM-website/issues/46), shipped in
+[PR #47](https://github.com/mgifford/FOSDEM-website/pull/47). It helps a reviewer answer
 **“where do I look to understand what this change improves?”** for the `contrast-links` comparison.
+It is live at
+<https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>.
 
 It is an inspection and education layer over recorded evidence. It is not a scanner, a remediation
-overlay or a conformance audit. The public Pages site does not show this branch's viewer until the PR is
-merged; run the local build below, or use the artifact from the PR workflow.
+overlay or a conformance audit. The local build below is still the way to check a change to it; the
+Pages site rebuilds from `main`.
 
 ## Try it locally
 
@@ -67,8 +69,9 @@ set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the two Node sc
 12. **Status and evidence.** Check the detail text for: source and verification status, the WCAG
     criterion link, recorded conditions/browser/viewport, current view, measured colour values, the
     snapshot SHAs, the “not a conformance claim” wording, and the stale-width warning. On the
-    unmerged site the expected snapshots are `contrast-links` before `e4c121c` / after `6038343`;
-    `all` before `f92a032` / after the resolved combined build.
+    current built comparison the expected `contrast-links` snapshots are before `e4c121c` / after
+    `6038343`; `all` before `f92a032` — read its after SHA from `variants.json`, because the
+    `all` build creates a new merge commit each time.
 
 The fixture suite covers the failure paths that are hard to produce by hand: missing, ambiguous and
 invalid selectors, offscreen targets, unavailable or stale `results.json`, legacy count-only results,
@@ -231,5 +234,5 @@ not the same-origin DOM calls:
   the production manifest yet. Behavioural/state-dependent variants (focus, skip link, hover/visited,
   explicit Light choice) remain for Phase 2.
 - No Sa11y or other third-party annotation library or shared package is included.
-- The public GitHub Pages site still serves the main branch until the draft PR is merged; these
-  screenshots and performance claims come from the local built comparison and PR CI.
+- These screenshots came from the local built comparison before merge; the same viewer is now
+  deployed on Pages and the main workflow has rebuilt and validated it.

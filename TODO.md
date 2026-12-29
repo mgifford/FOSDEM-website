@@ -1,5 +1,8 @@
 # TODO
 
+> The Phase 1 accessibility annotation pilot (issue #46) shipped in PR #47. Continue with
+> `tools/compare/HANDOFF.md` before starting Phase 2.
+
 ## Propose to FOSDEM: scan pages with axe and Playwright in CI
 
 FOSDEM's pipeline (`.woodpecker.yml`) builds every pull request, deploys a staging preview and
