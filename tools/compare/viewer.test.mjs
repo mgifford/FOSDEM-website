@@ -157,6 +157,12 @@ const annotations = [
     beforeTarget: { kind: 'element', selector: '#auto', label: 'Automated target' },
     afterTarget: { kind: 'element', selector: '#auto', label: 'Automated target' },
   }),
+  annotation({
+    id: 'positioned-target', priority: 95, title: 'Shifted Before and After position', variants: ['positioned'], pages: [''],
+    classification: 'manual', source: { kind: 'manual', status: 'reviewed' },
+    beforeTarget: { kind: 'element', selector: '#auto', label: 'Target near the top in Before' },
+    afterTarget: { kind: 'element', selector: '#auto', label: 'Same selector lower in After' },
+  }),
 ];
 
 function fixturePage(title, main) {
@@ -197,6 +203,13 @@ const FAQ = fixturePage('Fixture FAQ', [
   '</main>',
 ].join('\n'));
 
+const SHIFTED_AFTER = fixturePage('Fixture shifted After', [
+  '<main>',
+  '<div class="spacer" aria-hidden="true"></div>',
+  '<h1 id="auto">Automated target shifted down in After</h1>',
+  '</main>',
+].join('\n'));
+
 function writeFixture(root) {
   const compare = path.join(root, 'compare');
   fs.mkdirSync(path.join(compare, 'before', '1111111', 'faq'), { recursive: true });
@@ -205,20 +218,25 @@ function writeFixture(root) {
     fs.writeFileSync(path.join(compare, 'after', slug, 'index.html'), HOME);
     fs.writeFileSync(path.join(compare, 'after', slug, 'faq', 'index.html'), FAQ);
   }
+  fs.mkdirSync(path.join(compare, 'after', 'positioned'), { recursive: true });
+  fs.writeFileSync(path.join(compare, 'after', 'positioned', 'index.html'), SHIFTED_AFTER);
   fs.writeFileSync(path.join(compare, 'before', '1111111', 'index.html'), HOME);
   fs.writeFileSync(path.join(compare, 'before', '1111111', 'faq', 'index.html'), FAQ);
   fs.mkdirSync(path.join(compare, 'diffs'), { recursive: true });
   for (const slug of ['contrast-links', 'legacy', 'empty']) fs.writeFileSync(path.join(compare, 'diffs', `${slug}.txt`), 'fixture diff\n');
+  fs.writeFileSync(path.join(compare, 'diffs', 'positioned.txt'), 'fixture diff\n');
   fs.copyFileSync(path.join(here, 'index.html'), path.join(compare, 'index.html'));
   fs.writeFileSync(path.join(compare, 'annotations.json'), JSON.stringify({ schemaVersion: 1, annotations }, null, 2));
   fs.writeFileSync(path.join(compare, 'variants.json'), JSON.stringify({
     upstream: { url: 'https://example.invalid/FOSDEM/website.git', sha: '1111111', full_sha: '1111111', date: '2026-12-28' },
     data: { event: 'fixture', sha256: '0'.repeat(64), fetched: '2026-12-28T00:00:00Z' },
     hugo: 'hugo fixture', repo: 'https://example.invalid/FOSDEM-website', public_base: 'http://127.0.0.1/',
+    lab: { commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', short: 'aaaaaaa', built: '2026-12-29T00:00:00Z' },
     variants: [
       variant('contrast-links', 'Colour contrast and link distinction (fixture comparison with a long variant name)', '2222222'),
       variant('legacy', 'Legacy results without structured findings (fixture comparison with another long variant name)', '3333333'),
       variant('empty', 'No annotation at all for this variant (fixture comparison with another long variant name)', '4444444'),
+      variant('positioned', 'Shifted After target (fixture comparison with another long variant name)', '5555555'),
     ], failed: [],
   }, null, 2));
   const before = {
@@ -281,7 +299,7 @@ async function markers(page, side, issueId) {
 }
 
 async function currentTheme(page) {
-  return page.evaluate(() => { try { return document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme'); } catch { return null; } });
+  return page.evaluate(() => { try { return document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme'); } catch { return null; } });
 }
 
 async function frameActiveId(page, side) {
@@ -394,6 +412,161 @@ try {
   }
 
   // ---------------------------------------------------------------------------------------------
+  // Comparison-wide inventory: derived counts, explicit scope, cross-page/theme selection and
+  // keeping a requested deep-link finding instead of silently selecting a different one.
+  // ---------------------------------------------------------------------------------------------
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
+    const counts = await page.locator('#issues-counts').innerText();
+    ok('the comparison-wide count is derived from the manifest, not the current page', counts.includes('12 reviewed annotation records') && counts.includes('8 applicable in This view'));
+    ok('This view is the default finding scope', await page.locator('input[name=issue-scope][value=view]').isChecked());
+    ok('the scope help explains This view', (await page.locator('#scope-help').innerText()).includes('This view'));
+    await page.locator('input[name=issue-scope][value=all]').focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 12, null, { timeout: 5000 });
+    ok('All recorded findings exposes every record for the comparison', (await page.locator('#issue-list .issue-item').count()) === 12);
+    ok('the scope switch is reflected in the URL', (await page.evaluate(() => location.hash)).includes('scope=all'));
+    ok('the scope position is explicit', (await page.locator('#issue-position').innerText()).includes('1 of 12 in all recorded findings'));
+    ok('All recorded findings explains its wider scope', (await page.locator('#scope-help').innerText()).includes('All recorded findings'));
+    ok('an inventory item names its page, condition and classification', (await page.locator('[data-issue-id="dark-only"]').innerText()).includes('Home') &&
+      (await page.locator('[data-issue-id="dark-only"]').innerText()).includes('site theme dark') &&
+      (await page.locator('[data-issue-id="dark-only"]').innerText()).includes('Automated violation'));
+    ok('another-page record is present with its page and state', (await page.locator('[data-issue-id="faq-only"]').innerText()).includes('FAQ') &&
+      (await page.locator('[data-issue-id="faq-only"] .issue-state').innerText()).includes('Not highlighted in this view'));
+    ok('another-theme record is present and says what condition is missing', (await page.locator('[data-issue-id="dark-only"] .issue-state').innerText()).includes('site theme dark'));
+    ok('all-recorded entries expose one Inspect action', (await page.locator('[data-issue-id="faq-only"] .issue-action').innerText()) === 'Inspect');
+
+    const faqButton = page.locator('[data-issue-id="faq-only"] .issue-jump');
+    await faqButton.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('page').value === 'faq/' &&
+      document.getElementById('before').contentDocument.body?.textContent.includes('Automated target on FAQ') &&
+      document.querySelector('[data-issue-id="faq-only"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    ok('selecting an inventory finding opens its recorded page', (await page.locator('#page').inputValue()) === 'faq/');
+    ok('the selection and scope remain after the page change', await page.evaluate(() => {
+      const p = new URLSearchParams(location.hash.slice(1));
+      return p.get('page') === 'faq/' && p.get('issue') === 'faq-only' && p.get('scope') === 'all';
+    }));
+    ok('focus returns to the selected inventory item after the page re-render', await page.evaluate(() =>
+      document.activeElement?.closest('.issue-item')?.dataset.issueId === 'faq-only'));
+    ok('the cross-page selection is located', (await page.locator('#issue-position').innerText()).includes('12 of 12 in all recorded findings'));
+
+    await page.locator('#next-issue').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-issue-id="auto-visible"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    ok('Next wraps within the all-recorded scope', (await page.locator('#issue-position').innerText()).includes('1 of 12 in all recorded findings'));
+    ok('Next leaves the recorded page unchanged when the next finding also applies there', (await page.locator('#page').inputValue()) === 'faq/');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('page').value === '' &&
+      document.querySelector('[data-issue-id="manual-region"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    ok('Next traverses pages in the all-recorded scope', (await page.locator('#page').inputValue()) === '');
+    await page.waitForFunction(() => document.activeElement.id === 'next-issue', null, { timeout: 3000 });
+    await page.waitForFunction(() => document.activeElement.id === 'next-issue', null, { timeout: 3000 });
+    eq('keyboard focus stays on the Previous/Next controls during cross-page traversal', await page.evaluate(() => document.activeElement.id), 'next-issue');
+
+    await page.locator('[data-issue-id="dark-only"] .issue-jump').click();
+    await page.waitForFunction(() => document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'dark' &&
+      document.querySelector('[data-issue-id="dark-only"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector('[data-issue-id="dark-only"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 8000 });
+    await page.waitForTimeout(200);
+    await page.waitForFunction(() => document.querySelector('[data-issue-id="dark-only"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 8000 });
+    ok('selecting a finding switches to its recorded site theme', (await page.locator('button[data-theme="dark"]').getAttribute('aria-pressed')) === 'true');
+    ok('the selected dark finding is now the active This view finding', (await page.locator('#issue-list .issue-item').count()) === 12 &&
+      (await page.locator('[data-issue-id="dark-only"] .issue-state').innerText()).includes('Before:'));
+    ok('selecting a finding retains the explicit theme in the URL', await page.evaluate(() => {
+      const p = new URLSearchParams(location.hash.slice(1));
+      return p.get('theme') === 'dark' && p.get('issue') === 'dark-only';
+    }));
+
+    await context.close();
+  }
+
+  // A requested finding whose recorded theme does not match the stored theme is not replaced.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await page.goto(base + '?seed=light', { waitUntil: 'load' });
+    await page.evaluate(() => { try { localStorage.setItem('theme', 'light'); } catch {} });
+    await page.goto(`${base}#variant=contrast-links&page=&issues=1&issue=dark-only`, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelector('#intro')?.textContent.startsWith('Left:'), null, { timeout: 8000 });
+    await page.waitForFunction(() => document.getElementById('issue-detail').textContent.includes('Dark theme only'), null, { timeout: 8000 });
+    ok('a requested dark finding survives a light stored theme', await page.evaluate(() => new URLSearchParams(location.hash.slice(1)).get('issue') === 'dark-only'));
+    ok('the requested finding is not silently replaced by an active one', await page.locator('[data-issue-id="auto-visible"] .issue-jump').getAttribute('aria-pressed') === 'false');
+    ok('the selection is outside This view and says why', (await page.locator('#issue-position').innerText()).includes('not in This view') &&
+      (await page.locator('#issue-detail').innerText()).includes('Not highlighted in this view') &&
+      (await page.locator('#issue-detail').innerText()).includes('site theme dark'));
+    ok('the mismatch offers a shareable explicit site-theme link', (await page.locator('#issue-detail a').filter({ hasText: 'recorded conditions' }).getAttribute('href') || '').includes('theme=dark'));
+    await page.locator('#apply-recorded-conditions').click();
+    await page.waitForFunction(() => document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'dark' &&
+      document.querySelector('[data-issue-id="dark-only"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    ok('the recorded site theme can be applied explicitly and the finding keeps its selection', await page.evaluate(() => {
+      const p = new URLSearchParams(location.hash.slice(1));
+      return p.get('issue') === 'dark-only' && p.get('theme') === 'dark';
+    }));
+    await page.waitForFunction(() => document.querySelector('[data-issue-id="dark-only"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 8000 });
+    ok('applying the condition locates the dark finding', (await page.locator('#issue-list').innerText()).includes('in view'));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelector('#intro')?.textContent.startsWith('Left:'), null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelector('[data-issue-id="dark-only"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
+    ok('the explicit theme deep link reproduces after reload', (await page.locator('#before').evaluate((el) => el.contentDocument.documentElement.getAttribute('data-theme'))) === 'dark');
+    await context.close();
+  }
+
+  // Grouped occurrences: one finding, one record, a way to step through its elements.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 8000 });
+    await page.locator('[data-issue-id="multiple-elements"] .issue-jump').click();
+    await page.waitForFunction(() => document.getElementById('occurrence-position')?.textContent.includes('Target 1 of 3 in Before'), null, { timeout: 8000 });
+    ok('a grouped finding keeps one record and exposes occurrence controls', (await page.locator('#issue-list .issue-item[data-issue-id="multiple-elements"]').count()) === 1 &&
+      (await page.locator('#next-occurrence').count()) === 1);
+    await page.locator('#next-occurrence').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('occurrence-position')?.textContent.includes('Target 2 of 3 in Before'), null, { timeout: 5000 });
+    ok('Next target steps through the group without inventing a new finding', (await page.locator('#issue-list .issue-item').count()) === 8 &&
+      (await page.evaluate(() => document.activeElement.id)) === 'next-occurrence');
+    await page.locator('#prev-occurrence').click();
+    await page.waitForFunction(() => document.getElementById('occurrence-position')?.textContent.includes('Target 1 of 3 in Before'), null, { timeout: 5000 });
+    ok('Previous target returns to the first occurrence', (await page.locator('#occurrence-position').innerText()).includes('Target 1 of 3 in Before'));
+    await context.close();
+  }
+
+  // Locate resolves each side independently (different positions must not be assumed equal), and
+  // hash navigation leaves usable Back/Forward entries.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=positioned&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 1, null, { timeout: 8000 });
+    await page.locator('#locate-issue').click();
+    await page.waitForFunction(() => document.getElementById('after').contentWindow.scrollY > 400, null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelector('#markers-after .issue-mark') !== null, null, { timeout: 8000 });
+    const positions = await page.evaluate(() => ({
+      before: document.getElementById('before').contentWindow.scrollY,
+      after: document.getElementById('after').contentWindow.scrollY,
+      beforeTop: document.getElementById('before').contentDocument.querySelector('#auto').getBoundingClientRect().top,
+      afterTop: document.getElementById('after').contentDocument.querySelector('#auto').getBoundingClientRect().top,
+    }));
+    ok('Locate scrolls each frame to its own target position, not equal scroll offsets', positions.after > positions.before + 300, JSON.stringify(positions));
+    ok('the target is in each viewport after independent scrolling', positions.beforeTop > 0 && positions.beforeTop < 800 && positions.afterTop > 0 && positions.afterTop < 800, JSON.stringify(positions));
+
+    await page.evaluate(() => { location.hash = 'variant=contrast-links&page=faq/&issues=1'; });
+    await page.waitForFunction(() => document.getElementById('variant').value === 'contrast-links' &&
+      document.getElementById('page').value === 'faq/' && document.querySelectorAll('#issue-list .issue-item').length === 2, null, { timeout: 10000 });
+    ok('a hash navigation loads the new comparison without a full page reload', (await page.locator('#issue-list .issue-item').count()) === 2);
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------
   // Theme conditions, page filter, variant change, legacy result shape, no findings/unavailable.
   // ---------------------------------------------------------------------------------------------
   {
@@ -403,7 +576,7 @@ try {
     await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 5000 });
     await page.locator('button[data-theme="dark"]').click();
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 1 && document.querySelector('#issue-list').textContent.includes('Dark theme only') && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 1 && document.querySelector('#issue-list').textContent.includes('Dark theme only') && document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'dark', null, { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark[data-issue="dark-only"]').length === 1, null, { timeout: 5000 });
     ok('dark theme filters to the dark-only finding', (await page.locator('#issue-list .issue-item').count()) === 1);
     ok('other-condition findings are listed as not tested', (await page.locator('#issues-not-tested').innerText()).includes('Footer licence text and CC BY 4.0 link') || (await page.locator('#issues-not-tested').innerText()).includes('Visible automated issue'));
@@ -411,7 +584,7 @@ try {
     ok('URL hash now names the dark-only finding', (await page.evaluate(() => location.hash)).includes('issue=dark-only'));
 
     await page.locator('button[data-theme="light"]').click();
-    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8 && document.getElementById('before').contentDocument.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8 && document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'light', null, { timeout: 8000 });
     await page.locator('#page').selectOption('faq/');
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 2 && document.querySelector('#issue-list').textContent.includes('FAQ-specific issue'), null, { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 2, null, { timeout: 5000 });
@@ -503,7 +676,7 @@ try {
     ok('an unfinished frame is reported as loading, not as a missing target', loadingText.includes('has not finished loading') && !loadingText.includes('target not found'));
     release();
     await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 8000 });
-    ok('the annotation resolves once the frame has finished loading', (await page.locator('#issue-list').innerText()).includes('target highlighted'));
+    ok('the annotation resolves once the frame has finished loading', (await page.locator('#issue-list').innerText()).includes('in view'));
     await context.close();
   }
 
@@ -554,7 +727,11 @@ try {
     await page.waitForFunction(() => document.getElementById('page').value === 'faq/' && document.querySelectorAll('#issue-list .issue-item').length === 2, null, { timeout: 8000 });
     ok('navigating a frame updates the page filter and issue list', (await page.locator('#page').inputValue()) === 'faq/' && (await page.locator('#issue-list .issue-item').count()) === 2);
 
-    await page.evaluate(() => document.getElementById('before').contentWindow.location.reload());
+    await page.evaluate(() => new Promise((resolve) => {
+      const frame = document.getElementById('before');
+      frame.addEventListener('load', resolve, { once: true });
+      frame.contentWindow.location.reload();
+    }));
     await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 2 && document.querySelectorAll('#markers-before .issue-mark').length === 2, null, { timeout: 8000 });
     ok('a frame reload re-applies the annotation layer', (await markers(page, 'before')) === 2);
 

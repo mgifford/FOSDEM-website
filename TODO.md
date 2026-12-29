@@ -3,10 +3,10 @@
 > The Phase 1 accessibility annotation pilot (issue #46) shipped in PR #47. Continue with
 > `tools/compare/HANDOFF.md` before starting Phase 2.
 >
-> Phase 2 is implemented on `lab/issue-46-phase2`: 15 reviewed annotations now cover
-> `contrast-links`, `focus-visible`, `skipto`, `link-states`, `light-choice` and the `all` union,
-> with a real-snapshot annotation test and state-aware viewer handling. The manual AT/browser
-> matrix below is still outstanding.
+> Phase 2 merged in #48: 15 reviewed annotations cover `contrast-links`, `focus-visible`, `skipto`,
+> `link-states`, `light-choice` and the `all` union. The issue #49 follow-up on
+> `lab/issue-49-finding-inventory` adds the comparison-wide finding navigator, condition-aware
+> deep links and inventory tests. The manual AT/browser matrix below is still outstanding.
 
 ## Propose to FOSDEM: scan pages with axe and Playwright in CI
 
