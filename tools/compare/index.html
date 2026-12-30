@@ -56,6 +56,7 @@
   #issues-panel[hidden] { display:none }
   #issues-panel h2 { margin-bottom:2px } #issues-panel h3 { font-size:1rem; margin:.7rem 0 .2rem } #issues-panel h4 { font-size:.9rem; margin:.6rem 0 .1rem }
   .issue-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0 }
+  .locate-feedback { flex:1 1 100%; margin:0 }
   .issue-controls button[disabled] { opacity:.6; cursor:not-allowed }
   #issue-list { list-style:none; margin:6px 0; padding:0 }
   .issue-item { border:1px solid var(--line); border-radius:5px; padding:6px 9px; margin:6px 0; background:var(--bg) }
@@ -148,6 +149,7 @@
     <button type="button" id="prev-issue">Previous issue</button>
     <button type="button" id="next-issue">Next issue</button>
     <button type="button" id="locate-issue">Locate selected issue</button>
+    <span class="note locate-feedback" id="locate-feedback" hidden></span>
     <span class="note" id="issue-position"></span>
   </div>
   <ol id="issue-list" aria-label="Recorded accessibility findings in the selected scope"></ol>
@@ -886,6 +888,7 @@
         setDetailTargetStatus('after', res, metrics);
       }
     }
+    updateLocateControl();
   }
   function scheduleMarkers() {
     if (!showIssues.checked) return;
@@ -957,6 +960,72 @@
     const i = list.findIndex((a) => a.id === selectedIssueId);
     const where = issueScope === 'all' ? 'all recorded findings' : 'This view';
     $('issue-position').textContent = i >= 0 ? `${i + 1} of ${list.length} in ${where}` : `Selected finding is not in ${where}`;
+  }
+  function wouldScrollToTarget(side, res) {
+    if (res.state !== 'ok' || !res.elements.length) return false;
+    try {
+      const win = frames[side].contentWindow;
+      const rect = res.elements[0].getBoundingClientRect();
+      const top = Math.max(0, win.scrollY + rect.top - Math.max(16, Math.round(win.innerHeight * 0.2)));
+      return Math.abs(top - win.scrollY) > 1;
+    } catch { return false; }
+  }
+  function locateFeedbackText(a) {
+    const before = resolveTargets('before', annotationTargets(a, 'before'));
+    const after = resolveTargets('after', annotationTargets(a, 'after'));
+    if (before.state === 'loading' || after.state === 'loading') {
+      return 'Frames are still loading. Locate will wait, then scroll when they are ready.';
+    }
+    if (wouldScrollToTarget('before', before) || wouldScrollToTarget('after', after)) return '';
+    const blocked = before.state !== 'ok' ? ['Before', before] : (after.state !== 'ok' ? ['After', after] : null);
+    if (blocked) {
+      const [label, res] = blocked;
+      const reasons = {
+        inactive: `the ${label} target is hidden until it receives keyboard focus; press Tab in the ${label} frame`,
+        hidden: `the ${label} target is clipped or visually hidden`,
+        missing: `the ${label} target was not found in this view`,
+        ambiguous: `the ${label} target selector matches more than one element`,
+        invalid: `the ${label} target selector is invalid`,
+        unavailable: `the ${label} frame document is not readable`,
+        none: 'no target is recorded for this finding',
+        unexpected: res.message || `unexpected ${label} target`,
+      };
+      return `Cannot scroll to the selected target: ${reasons[res.state] || res.message || 'it cannot be resolved'}.`;
+    }
+    if ((before.elements && before.elements.length) || (after.elements && after.elements.length)) {
+      return 'The selected target is already in view.';
+    }
+    return 'Cannot scroll to the selected target: no target element was resolved.';
+  }
+  function updateLocateControl() {
+    const button = $('locate-issue'), feedback = $('locate-feedback');
+    if (!feedback) return;
+    const a = selectedAnnotation();
+    if (!a) {
+      button.hidden = false;
+      button.disabled = true;
+      feedback.textContent = '';
+      feedback.hidden = true;
+      return;
+    }
+    if (!issueIsHere(a)) {
+      button.hidden = false;
+      button.disabled = false;
+      feedback.textContent = '';
+      feedback.hidden = true;
+      return;
+    }
+    const text = locateFeedbackText(a);
+    feedback.textContent = text;
+    feedback.hidden = !text;
+    const loading = text.startsWith('Frames are still loading.');
+    const actionable = !text || loading;
+    // Hiding a button that has keyboard focus would drop focus to the document. Keep this one
+    // briefly (it is disabled only after focus leaves by the blur handler) so the reviewer can
+    // read the adjacent message and move on.
+    const keepForFocus = !actionable && document.activeElement === button;
+    button.hidden = !actionable && !keepForFocus;
+    button.disabled = !actionable && !keepForFocus;
   }
   function renderIssueDetail() {
     const a = selectedAnnotation();
@@ -1051,6 +1120,7 @@
     });
     setIssueNav();
     renderIssueDetail();
+    updateLocateControl();
   }
   function renderIssueList() {
     const list = $('issue-list');
@@ -1544,6 +1614,7 @@
   $('prev-issue').addEventListener('click', () => stepIssue(-1));
   $('next-issue').addEventListener('click', () => stepIssue(1));
   $('locate-issue').addEventListener('click', () => openIssue(selectedIssueId));
+  $('locate-issue').addEventListener('blur', () => setTimeout(updateLocateControl, 0));
   syncThemeButtons();
   for (const r of scopeInputs) r.checked = r.value === issueScope;
 

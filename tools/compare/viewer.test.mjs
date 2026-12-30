@@ -686,6 +686,49 @@ try {
   // ---------------------------------------------------------------------------------------------
   // Previous/Next/Locate by real keyboard presses, offscreen target, sync scroll, navigation/reload.
   // ---------------------------------------------------------------------------------------------
+  // Locate is hidden when it cannot move anything, with a nearby explanation. It reappears only
+  // when scrolling makes the selected target offscreen.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { failures.push(`page error: ${error.message}`); console.error('PAGE ERROR', error.message); });
+    await openViewer(page, base, 'variant=contrast-links&page=&issues=1');
+    await page.waitForFunction(() => document.querySelectorAll('#issue-list .issue-item').length === 8, null, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#markers-before .issue-mark').length === 5, null, { timeout: 8000 });
+    await page.waitForFunction(() => document.getElementById('locate-issue').hidden, null, { timeout: 5000 });
+    ok('Locate is hidden when the selected target is already in view', await page.locator('#locate-issue').isHidden());
+    ok('the nearby message explains why there is no Locate button', (await page.locator('#locate-feedback').innerText()).includes('already in view'));
+
+    await page.evaluate(() => document.getElementById('before').contentWindow.scrollTo(0, 500));
+    await page.waitForFunction(() => !document.getElementById('locate-issue').hidden, null, { timeout: 5000 });
+    ok('Locate reappears when scrolling makes the selected target offscreen', await page.locator('#locate-issue').isVisible());
+    await page.locator('#locate-issue').click();
+    await page.waitForFunction(() => document.getElementById('before').contentWindow.scrollY < 200, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('locate-feedback').textContent.includes('already in view'), null, { timeout: 5000 });
+    ok('after Locate scrolls the target into view the message says it is already in view', (await page.locator('#locate-feedback').innerText()).includes('already in view'));
+    eq('focus stays on Locate while its message is read', await page.evaluate(() => document.activeElement.id), 'locate-issue');
+    await page.locator('#next-issue').focus();
+    await page.waitForFunction(() => document.getElementById('locate-issue').hidden, null, { timeout: 5000 });
+    ok('Locate is removed once focus leaves the now-unnecessary button', await page.locator('#locate-issue').isHidden());
+
+    for (const [id, phrase] of [
+      ['missing-target', 'target was not found'],
+      ['ambiguous-target', 'matches more than one element'],
+      ['invalid-target', 'selector is invalid'],
+      ['focus-only-target', 'hidden until it receives keyboard focus'],
+    ]) {
+      await page.locator(`[data-issue-id="${id}"] .issue-jump`).click();
+      await page.waitForFunction(([id, phrase]) => {
+        const feedback = document.getElementById('locate-feedback');
+        const button = document.getElementById('locate-issue');
+        return !feedback.hidden && feedback.textContent.includes(phrase) && button.hidden && button.disabled &&
+          document.querySelector(`[data-issue-id="${id}"] .issue-jump`)?.getAttribute('aria-pressed') === 'true';
+      }, [id, phrase], { timeout: 8000 });
+      ok(`Locate is hidden with a clear message for ${id.replace(/-/g, ' ')}`, await page.locator('#locate-issue').isHidden());
+    }
+    await context.close();
+  }
+
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
     const page = await context.newPage();
