@@ -1,327 +1,155 @@
-# Phase 2 handoff: accessibility annotations for the comparison lab
+# Accessibility annotation lab: handover
 
-Written after Phase 1 shipped. Start here in a new session.
+Written on 2026-12-30, after the issue 49 follow-ups merged. Start here in a new session.
+The durable review pack is [ANNOTATION-REVIEW.md](ANNOTATION-REVIEW.md); the manifest schema and
+authoring rules are in [README.md](README.md). Earlier Phase 2 handoff text is in the git history
+and in the issue #46 comments.
 
-## Phase 2 implementation (branch `lab/issue-46-phase2`)
+## Current state
 
-The plan below was implemented on the lab branch after syncing `main` to `upstream/main`:
+- **Issues:** [#46](https://github.com/mgifford/FOSDEM-website/issues/46) is the open parent pilot.
+  [#49](https://github.com/mgifford/FOSDEM-website/issues/49) is open for the remaining human
+  validation of the finding navigator. Do not close either solely because CI passed.
+- **Merged work:**
+  - #47 — Phase 1 contrast-links annotations (merge `c6dd1ad`);
+  - #48 — Phase 2 focus-visible, skipto, link-states, light-choice and `all` annotations (merge `20c83c9`);
+  - #50 — comparison-wide finding inventory and navigation (merge `5f0c5ea`);
+  - #51 — Locate waits for loading frames (merge `e3bf8d5`);
+  - #52 — Locate feedback and hiding when scrolling cannot help (merge `58edac9`).
+- **Live:** <https://mgifford.github.io/FOSDEM-website/compare/>. The last deployment verified was
+  [Pages run 52725489040](https://github.com/mgifford/FOSDEM-website/actions/runs/52725489040),
+  which succeeded for merge `58edac9`. It reported lab commit `58edac9`, upstream `a2c7bca`,
+  `all` Before `a2c7bca` / After `d95ecf7`, and results generated at 2026-12-30T09:59:36Z
+  (Chromium 158.0.8127.18).
+- **Main:** includes upstream `a2c7bca` through merge `ed84bcc`; sync with upstream before a new
+  change. `scripts/start-work.sh --sync-only` handles that and reports the still-open upstream PRs.
+- **Branches:** the merged local lab branches were deleted; their origin branches were already
+  removed on merge. Keep `demo/contrast-links` and `demo/native-skip-link` because `all` merges them.
+  The upstream fix branches on origin were not changed.
+- **Build output:** `_site/` and `data/pretalx/` are gitignored. `_site/` is disposable; `build.sh`
+  replaces `_site/compare` wholesale and needs network and Hugo 0.167 extended.
 
-- `annotations.test.mjs` resolves every annotation target in the real built
-  `before/<sha>` and `after/<slug>` pages in Chromium, checks the recorded site theme and OS
-  condition, covers every automated check with an annotation, and uses real Tab presses to prove a
-  `state: "focus"` target is clipped before focus and revealed after it. Pages workflow runs it
-  after `test.mjs`.
-- `annotations.json` is schema version 2 with 15 reviewed findings. New: two focus-visible
-  findings, one skip-link finding, one hover/visited enhancement and one light-choice finding.
-  New annotations also apply to `all`, where the merged snapshots contain the relevant targets.
-- New optional manifest fields: `interaction` (`kind` + `summary`); target `state: "focus"`;
-  target `outset`; and `conditions.osThemeSimulation: "css-only"`, an explicit opt-in for the
-  CSS-only dark-OS simulation. The viewer now distinguishes loading from a missing target, refuses
-  to mark clipped targets, re-resolves after real focus events and keeps an annotation outline
-  outside the site's focus ring.
-- `viewer.test.mjs` adds fixture cases for the focus state, marker outset, simulated-OS condition
-  and loading state. The README and `ANNOTATION-REVIEW.md` describe the new fields, steps and
-  screenshots.
+## State of the annotation layer
 
-Run locally after the changes: `tools/compare/build.sh`, `node tools/compare/test.mjs`,
-`node tools/compare/annotations.test.mjs`, `node tools/compare/viewer.test.mjs` and
-`python3 tools/compare/validate.py _site` (after copying `pages-index.html` to `_site/index.html`).
-They passed on 2026-12-28 with Chromium 159 and the rebuilt snapshots. Manual VoiceOver/NVDA,
-Firefox/WebKit, forced-colours simulation of the site frames and real browser zoom were still
-not run. The rest of this file is the original Phase 2 plan and its background.
+- `tools/compare/annotations.json` is schema version 2 with 15 reviewed records: 13 apply to `all`.
+  Current derived counts for `all`: Home 3 Light / 3 Dark; FAQ 6 / 4; Practical 1 / 2. These come
+  from the manifest, not from a scan or a hardcoded UI string.
+- The viewer's optional **Show accessibility issues** layer has **This view** (default: current
+  page and site theme) and **All recorded findings for this comparison** scopes. Each record shows
+  page, condition, classification, source and interaction. Inspect/Previous/Next navigate across
+  pages and themes. Counts cover reviewed annotation records, resolved target elements, elements
+  in view/offscreen and drawn marker rectangles separately.
+- Deep links accept `variant`, `page`, `theme=light|dark`, `scope=all`, `issues=1`, `issue=<id>`
+  and `os=dark` (the explicit CSS-only simulation). A selected finding whose recorded condition
+  differs from the stored site theme for the page is preserved, explained, and offered an explicit
+  switch — never silently replaced.
+- `interaction`, target `state: "focus"`, target `outset` and `conditions.osThemeSimulation:
+  "css-only"` are documented in README and exercised by the fixture and real-snapshot tests.
+  The viewer never changes the tested DOM, tab order, focus, OS setting or site preference.
+- **Locate selected issue** scrolls both frames independently to the first recorded target. If it is
+  clicked during loading it waits for both frames and the intended theme. If scrolling cannot move
+  anything, the adjacent message says why (already in view, hidden until focused, missing, ambiguous,
+  invalid, unavailable, loading) and the button is hidden. When a just-clicked button needs to keep
+  focus for keyboard users it stays focused while the message is read and hides once focus leaves.
+- `build.sh` records `variants.json.lab` (`commit`, `short`, `built`), shown as **Lab build** in the
+  footer separately from the Before/After snapshot SHAs. The provenance line also names the upstream
+  commit, Pretalx data hash and Hugo version.
 
-## Issue 49 follow-up (branch `lab/issue-49-finding-inventory`)
+## What was run
 
-Phase 2 merged in #48. The post-deployment review then opened
-[issue #49](https://github.com/mgifford/FOSDEM-website/issues/49) for finding discovery and
-navigation. The follow-up adds:
-
-- a comparison-wide finding navigator in `index.html`, with **This view** (default) and **All
-  recorded findings for this comparison** scopes, derived review/target/marker counts, page and
-  condition details, one Inspect action per record, cross-page Previous/Next, and grouped-target
-  Previous target/Next target controls;
-- `theme=light|dark` and `scope=all` deep-link parameters. A requested finding is preserved when the
-  stored site theme differs from its recorded condition; the detail explains the condition and
-  offers an explicit switch and a shareable URL instead of silently choosing another finding;
-- separate resolved-target, in-view and marker-rectangle counts. `targetStateText` now says, for
-  example, `8 targets; 4 in view, 4 offscreen; 5 marker rectangles`, and recalculates after scroll;
-- `inventory.test.mjs`: manifest-only count assertions (all 13; Home 3/3, FAQ 6/4, Practical 1/2;
-  15 total), real-viewer page/theme navigation, the stored-theme deep-link regression, grouped
-  target counts and independent Before/After scroll positions;
-- a `lab` object in `variants.json` (`commit`, `short`, `built`) and a **Lab build** provenance
-  line, shown separately from the Before/After SHAs. The Pages workflow runs the inventory test.
-- `openIssue` also waits for both frames before locating when Locate is used during a first load
-  or frame navigation. This was a follow-up after the merged follow-up: a click while the frame
-  was still loading used to resolve to nothing and appear inert.
-- The Locate control is now hidden when no scroll is possible, with a nearby message (already in
-  view, hidden until focused, missing, ambiguous, invalid, etc.). If the button was activated it
-  retains focus while the message is read, then is hidden when focus leaves.
-
-Run all checks after building: `node tools/compare/test.mjs`, `node tools/compare/annotations.test.mjs`,
-`node tools/compare/inventory.test.mjs`, `node tools/compare/viewer.test.mjs`, then
-`python3 tools/compare/validate.py _site`. Browser Back/Forward across hash links and the manual
-screen-reader/browser matrix remain manual verification notes; see `ANNOTATION-REVIEW.md`.
-
-## Status
-
-- **Issue:** [FOSDEM-website#46](https://github.com/mgifford/FOSDEM-website/issues/46) is still
-  open; the comment on it records the Phase 1 rollout and says Phase 2 remains.
-- **Phase 1 shipped:** PR [#47](https://github.com/mgifford/FOSDEM-website/pull/47) merged into
-  `main` as `c6dd1ad`. The feature branch was deleted.
-- **Live:** <https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>.
-  The Pages workflow built, tested, deployed and validated this after the merge.
-- **Covered in Phase 1:** 10 reviewed findings for `contrast-links` (and the matching `all` findings):
-  footer licence text/CC BY link, news-list links, FAQ contents links, dark-themed hero date and
-  logo suffix, dark current top-navigation links (including the older About nav item), and
-  dark in-text links on Calendar, About, Practical and Support.
-- **Covered in Phase 2:** `focus-visible`, `skipto`, `link-states`, `light-choice`, and the union
-  of the four merged changes in `all` (see the implementation note above).
-- **Still unverified:** real screen-reader output, non-Chromium engines, forced-colours /
-  reduced-motion emulation of the site frames, and real browser zoom beyond the 320px reflow check.
-
-The durable review pack and limitations are in
-[`ANNOTATION-REVIEW.md`](ANNOTATION-REVIEW.md). The schema and authoring rules are in
-[`README.md`](README.md). This handoff adds the state and the lessons that are not in either.
-
-## First 10 minutes in the new session
+On 2026-12-29/30, Chromium 159 locally (Chrome via `CHROMIUM_PATH`; CI used Chromium 158):
 
 ```sh
-git switch main
-git pull --ff-only
-sed -n '1,240p' AGENTS.md
-sed -n '1,240p' tools/compare/HANDOFF.md
-sed -n '1,260p' tools/compare/ANNOTATION-REVIEW.md
-sed -n '50,190p' tools/compare/README.md
-```
-
-Then read issue #46 and the current `variants.json` / `annotations.json`. Check whether upstream has
-moved:
-
-```sh
-git fetch upstream main
-git log --oneline HEAD..upstream/main
-scripts/check-upstream-prs.py
-```
-
-Follow the normal sync flow from `AGENTS.md` (`scripts/start-work.sh --sync-only` for main) before
-starting a new change branch. A Phase 2 branch is a **lab** branch from the synced `main`; do not
-base an upstream fix branch on `main`.
-
-## Build and test on a clean checkout
-
-```sh
-npm ci --prefix tools/compare
-npx --prefix tools/compare playwright install chromium
-tools/compare/build.sh                 # needs network + Hugo 0.167 extended; writes _site/compare
-node tools/compare/test.mjs            # existing checks must still fail on Before / pass After
-node tools/compare/viewer.test.mjs     # 80 assertions on the real viewer with fixtures
+GOCACHE=/tmp/fosdem-go-build tools/compare/build.sh
+node tools/compare/test.mjs
+node tools/compare/annotations.test.mjs   # 198 targets across 6 variants
+node tools/compare/inventory.test.mjs    # counts, navigation, deep-link and group-count checks
+node tools/compare/viewer.test.mjs       # fixture interactions and accessibility states
 cp tools/compare/pages-index.html _site/index.html
 python3 tools/compare/validate.py _site
-node tools/compare/serve.mjs           # http://127.0.0.1:8093/
 ```
 
-Local environment notes from the rollout (not needed in CI):
+All passed. The Pages workflow runs the same gates plus `annotations.test.mjs` and
+`inventory.test.mjs` before deploying. The live inventory test also passed against
+`BASE_URL=https://mgifford.github.io/FOSDEM-website/compare/` after deployment.
 
-- The sandbox could not write Go's default cache; `GOCACHE=/tmp/fosdem-go-build` made the legacy
-  `light-choice` builds succeed.
-- The Playwright browser download could not create `~/Library/Caches/ms-playwright/__dirlock`.
-  The Node test scripts accept `CHROMIUM_PATH`; for example
-  `CHROMIUM_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'`.
-- `build.sh` replaces `_site/compare` wholesale. The Pages workflow runs the landing-page copy
-  before `validate.py`; locally `validate.py` fails with `missing _site/index.html` if you skip it.
-- `all` is built by merging its refs into upstream, so its after SHA is a new merge commit on every
-  build. Read it from `variants.json`; never hardcode a previous `all` SHA.
+**Not verified:** a real screen-reader session (VoiceOver, NVDA or JAWS); Firefox and WebKit;
+forced-colours / reduced-motion emulation of the site frames; real browser zoom beyond the viewer's
+320px reflow check; an automated browser Back/Forward traversal (iframe navigation adds joint
+session-history entries, so the shared `hashchange` path is tested instead). These are recorded in
+ANNOTATION-REVIEW.md and are the remaining acceptance gates.
 
-## How the feature is put together
+## Next session
 
-```
-checks.mjs (detection)  ->  test.mjs adds snapshot SHA  ->  _site/compare/results.json
-annotations.json (curated evidence)  -------------------->  viewer (index.html) reads both
-```
+1. Confirm the latest Pages run is successful and the live `variants.json` names the expected lab
+   commit and snapshots.
+2. Complete the manual browser/AT checks above, including the issue 49 review steps in
+   ANNOTATION-REVIEW.md: Home dark inventory, cross-page selection, Practical grouped counts and the
+   real-Tab skip-link state.
+3. If accepted, close #49 and #46 (leave a short comment recording what was verified).
+   Drupal Core Lab [#203](https://github.com/mgifford/drupal-core-lab/issues/203) stays deferred
+   until this pilot is accepted.
+4. Housekeeping from the earlier handoff is still open: many superseded "upstream conflicts with
+   main" issues (#26–#45 at that time), stale sync pull requests, and the TODO list's broader
+   scanner/matrix work. Nothing there was changed by this cleanup.
+5. Before any new change, run `scripts/start-work.sh <short-name>` (or `--sync-only` for main) and
+   rebuild — upstream moves, and snapshot evidence needs to match the new `before/<sha>` pages.
 
-- `tools/compare/checks.mjs`: `contrast-links` now returns `findings` in addition to
-  `pass`/`summary`/`details`. Each finding keeps axe's `target` as an array selector chain, rule
-  metadata / WCAG tags, impact, failure message, `observed` data (fg/bg/ratio/font), page, OS scheme,
-  effective site theme, viewport, engine version. `incomplete` is a status, not a violation.
-  `axeFindings()` is the translation point for new scanner shapes.
-- `tools/compare/test.mjs`: adds each side's snapshot SHA and the top-level engine list. It also
-  accepts `CHROMIUM_PATH` locally.
-- `tools/compare/annotations.json`: 10 reviewed entries. A finding has a stable `id`, `variants`
-  (or `checks`), `pages`, `conditions.siteTheme`, `classification`, `priority`, `title`,
-  `description`, `source` (kind/check/rule/status), `rule.wcag`, optional `references`,
-  `beforeTarget`/`beforeTargets`, `afterTarget`/`afterTargets`, `steps`, `expectedAfter`.
-  Target kinds: `element` (must be exactly one), `elements` (group), `region`, `missing`.
-- `tools/compare/index.html`: one inline-script, dependency-free viewer. Important functions:
-  - `evidenceFor(a, side)` matches `results.json` by check, rule, page and theme, then narrows to
-    the nodes the annotation targets resolve to by comparing resolved DOM nodes, not selector text.
-    It also reports `stale` when `result.snapshot` differs from the variant SHA.
-  - `resolveTargets(side, targets)` uses same-origin `contentDocument`, `querySelectorAll` and
-    returns `unavailable` / `invalid` / `missing` / `ambiguous` / `ok` / `none`.
-  - `drawIssueMarkers` / `drawMarkers` use `getClientRects()` for wrapped text, convert to
-    parent-relative coordinates and draw into a pointer-events-none, aria-hidden layer.
-  - `refreshIssues` filters by variant, page and effective site theme; `applyIssuesVisibility`
-    owns toggling/cleanup. `load()` and the iframe `load` handlers re-resolve.
-  - Deep link: `#variant=…&page=…&issues=1&issue=<id>`. Old links/aliases are unchanged.
-  - The viewer reads `data-theme` for the effective theme. `conditionMismatch` handles
-    `siteTheme` and `osTheme`; only `siteTheme` is used by the pilot.
-- `tools/compare/validate.py`: validates the manifest structure (ids, variants, targets,
-  classification, references) plus build completeness. It does **not** resolve selectors.
-- `tools/compare/build.sh`: copies `index.html` and `annotations.json` into the output.
-- `.github/workflows/pages.yml`: runs build, `test.mjs`, `viewer.test.mjs`, landing-page copy,
-  validator, then deploy.
-- `tools/compare/ANNOTATION-REVIEW.md`: screenshots, manual walk-through, examples, Sa11y
-  evaluation, Drupal reuse notes, limitations.
+## Files that matter
 
-### Why the design is shaped this way
+- `tools/compare/index.html` — dependency-free viewer: inventory, filters, detail, inert markers,
+  Locate feedback and deep links.
+- `tools/compare/annotations.json` — the reviewed presentation manifest (15 records, schema 2).
+- `tools/compare/checks.mjs`, `test.mjs` — before/after mechanical checks and their `results.json`.
+- `tools/compare/annotations.test.mjs` — real-snapshot target/condition resolution.
+- `tools/compare/inventory.test.mjs` — derived counts, navigation, deep link, grouped counts.
+- `tools/compare/viewer.test.mjs` — fixture interaction and accessibility regressions.
+- `tools/compare/ANNOTATION-REVIEW.md` — manual review steps, screenshots, limits.
+- `tools/compare/README.md` — schema, authoring rules and design.
 
-- The annotation model is independent of how a finding is discovered (`source.kind` axe/manual,
-  later adapters). An annotation can exist without an axe match, and a manual-region finding is
-  tested in `viewer.test.mjs`.
-- We did **not** use Sa11y. Its annotations are inserted into the page under test (DOM, tab order,
-  layout), while the lab needs an inert layer in the parent. Read the Sa11y evaluation in
-  `ANNOTATION-REVIEW.md` before reconsidering.
-- We do not auto-perform interactions. For behavioural findings the correct annotation may be a
-  region plus an instruction to use real keyboard input.
+## Lessons learned from issue 49
 
-## Phase 2: what to build
-
-### A. Close the verification gap first
-
-There is currently no CI check that production annotations still resolve against the built
-snapshots. `viewer.test.mjs` uses fixtures; `test.mjs` only runs checks, not annotations. Add a small
-real-snapshot annotation test (probably after `test.mjs`, before upload) that reads
-`variants.json`, `annotations.json` and each built `before/<sha>` + `after/<slug>`, resolves every
-applicable target in a real Chromium page, and fails on unexpected missing/ambiguous/invalid or
-wrong condition coverage. This protects future upstream syncs and Phase 2 work.
-
-### B. Add findings for the remaining variants
-
-Use the same manifest and viewer. Do not change the upstream fix branches. Do not invent a node
-that is not present. Start with a branch such as `lab/issue-46-phase2` from synced `main`.
-
-| Variant | Before target idea | After target / instruction | Watch out |
-| --- | --- | --- | --- |
-| `focus-visible` | Representative focusable controls in the header and FAQ; use real Tab presses. | Same controls; instruct the reviewer to Tab in each frame | Marker must not cover or imitate the real focus outline. The issue asks for real focus-stop evidence, not autofocus or fake focus. Consider a region target or offset outlines. |
-| `skipto` | Header/navigation region, not a missing skip-link node (or `kind: "missing"` for the expected absence). | The skip link only appears after Tab; Enter moves focus to main. | `clip-path: inset(50%)` hides it while its element box may still have a rect. Do not point at a hidden element as if it were visible. A state-aware hidden state or region/instruction is needed. |
-| `link-states` | Footer and in-text links. | Hover/visited state requires interaction; explain that browsers hide `:visited` from scripts. | The existing check reads declared CSS, not rendered visited colour. Classify as **enhancement** where appropriate, not a WCAG violation. The check has no structured findings yet; annotations may be manual/declared-CSS evidence. |
-| `light-choice` | The page/background region in the historical layout, with the required `OS dark + Light chosen` condition. | Same region; describe actual light background. | This variant has its own historical pages and start page. The lab's “Simulate dark-mode OS” is CSS-only and site scripts read the real setting; check how `data-theme` affects `conditionMismatch` before relying on it. Distinguish actual vs simulated. |
-| `all` | Union of the four changes' findings. | Same findings, validated on the merged snapshot. | No duplicate markers; same IDs/provenance; conditions and page filters must match merged content. At the time of handoff `all` only has contrast annotations. |
-
-Design changes probably needed while doing Phase 2:
-
-- Consider an optional structured `interaction` / `state` field so prerequisites no longer live only
-  in `steps` prose. The current viewer does not know what state is required; it only shows text.
-- Decide how to represent hidden/state-dependent targets; `getClientRects` can still return a
-  clipped skip link. A “requires Tab/Enter” state must not look like a confirmed visible target.
-- Keep enhancement, needs-review, violation and untested-condition wording distinct.
-- Update the review packet/screenshots and the README "Add a finding" section with behavioural
-  examples.
-- Add regression coverage for real Tab/Enter/keyboard and for the new state/region cases, plus
-  real-snapshot annotation resolution. Keep the existing checks passing.
-
-### C. Manual validation after Phase 2
-
-- VoiceOver at least (macOS, Safari/Chrome) or NVDA; verify buttons, names, heading hierarchy,
-  reading of the detail, and that selection does not cause confusing announcements.
-- Firefox and WebKit, real zoom (200/400%), Windows High Contrast / forced colours, reduced motion.
-- Check the deployed `/FOSDEM-website/compare/` URL and deep links after merge.
-
-### D. After this pilot is reviewed in use
-
-The Drupal Core Lab follows up in
-[drupal-core-lab#203](https://github.com/mgifford/drupal-core-lab/issues/203). Stage A there is
-portability assessment, not implementation. Read
-[`ANNOTATION-REVIEW.md`](ANNOTATION-REVIEW.md) for the reuse boundary: the data/state vocabulary,
-viewer chrome and renderer can transfer; same-origin `contentDocument`/`getClientRects` must be
-replaced by bounded explicit-origin locator/geometry messages, reusing that Lab's existing finding
-store and sync transport. No wildcard messaging, no shared package, no adapter yet.
-
-## Lessons learned
-
-1. **Evidence is per node, not per page.** An early annotation evidence line showed all seven
-   `color-contrast` nodes on Home when only the two footer targets belonged to the finding. The
-   viewer now narrows matches by resolving annotation selectors to DOM nodes and intersecting with
-   axe's recorded target chain. Do not summarise page-wide counts as per-issue evidence.
-2. **Keep discovery, evidence and visualization separate.** Detection stays in axe/checks; annotated
-   evidence is curated JSON; rendering lives in the parent viewer. This is what makes a manual
-   finding and a future engine adapter possible without changing the renderer.
-3. **Never inject into the frame.** Sa11y-style source annotations are appropriate for content
-   authors, but would modify the page under test and its accessibility tree. Use a parent layer,
-   `pointer-events: none`, `aria-hidden`, `getClientRects` for wrapped text, and compute from real
-   element geometry. Verify no frame DOM/tab order/focus indicator change.
-4. **Fixtures must look like the real pages.** The first fixture had short variant labels/pages, so
-   the 320 px suite passed while the real viewer still overflowed horizontally due to the `<select>`
-   width. We fixed the CSS and made the fixture labels/pages realistically long. Test the real build
-   too.
-5. **Loading is an evidence state.** Live smoke testing saw a brief “target not found” before both
-   frames finished loading. The code currently resolves as documents become available but does not
-   yet distinguish loading from a confirmed miss in the issue state. Fix this while adding Phase 2
-   state handling. Tests that wait only on the list can race the frame load.
-6. **Conditions are part of the finding.** Recorded axe data is for 1280×800, fresh profile,
-   Chromium 159, axe 4.11.4. An annotation disappears from the active list when its site theme does
-   not match, and the current width is shown as unretested. Never imply that a 1280 px run was
-   re-executed at another width or theme.
-7. **After does not mean fixed.** The After marker is a neutral “Compare” location. “No matching
-   violation recorded” is evidence from a particular check/snapshot/condition, not proof that a
-   specific element is fixed, and never a WCAG conformance claim.
-8. **Snapshots expire when the build moves.** `test.mjs` attaches snapshot SHAs; the viewer reports
-   stale evidence if they differ. Rebuild and rerun tests after an upstream sync. `all` gets a new
-   merge-commit SHA on every build, so read it from `variants.json`.
-9. **Upstream sync can break the `all` merge independently of `main`.** Merging upstream `f92a032`
-   into `main` only required keeping both CSS additions in `assets/css/050-components.css`. The
-   `all` variant still failed because the lab-only `demo/contrast-links` and
-   `demo/native-skip-link` branches conflicted. We fast-forwarded those two branches to include
-   upstream (map tooltip uses `--c-accent-text`; keep the schedule CSS and skip-link CSS) and pushed
-   them. The open forge/GitHub PR branches were left untouched. Do not silently reset/drop the
-   variant; resolve or report the sync.
-10. **Environment/cache gotchas waste time.** Use `GOCACHE` and `CHROMIUM_PATH` as above. Build
-    with the pinned Hugo 0.167.0 extended. `build.sh` replaces `_site/compare`; remember the landing
-    page copy before validation. `npm ci` is required before `test.mjs`/viewer tests.
-11. **Test timing: use DOM/readyState waits, not `networkidle`.** Hash-only navigation in the viewer
-    and same-document changes can make `waitForLoadState('networkidle')` hang. The fixture tests wait
-    for the intro text, list counts, specific marker counts and frame `readyState`.
-12. **A narrow screenshot can hide structure.** The screenshot tool showed the list but not the
-    frames on a 1250px-high viewport; capture a clipped full-page region (panel + panes) so both the
-    control and the highlighted iframes are visible. The committed screenshots are 1280 px wide.
-13. **Small accessibility details need explicit tests.** We added assertions for named checkbox
-    buttons, numbered Before badges, neutral “Compare” After badges, reused accessible names,
-    focus staying on Previous/Next and DOM/tab-order unchanged. Do not rely only on screenshot
-    inspection.
-14. **Validation does not equal conformance.** `validate.py` checks structure/completeness;
-    `test.mjs` checks narrow mechanical properties; `viewer.test.mjs` checks viewer behaviour.
-    None is a human-accessibility or WCAG conformance verdict. Say what was not run.
-
-## Open housekeeping queue
-
-- Close the many superseded “upstream conflicts with main” issues (#26–#45 at the time of the
-  rollout) after confirming current `main` contains the upstream commit and the build is green.
-  They were produced by repeated scheduled-sync failures; some predate `f92a032`.
-- Update `TODO.md` to mark the annotation pilot landed and add the Phase 2/real-snapshot verification
-  work. Several older TODO bullets are now partially covered by the viewer (for example forced
-  colours for viewer chrome).
-- Add a short pointer to this handoff from `AGENTS.md` or `TODO.md` for the next session.
-- The PR review pack and screenshots still say "PR #47" / current snapshot SHAs; refresh only if
-  Phase 2 changes them.
-- Manual AT review has not been recorded by a human; do not mark it verified from automated checks.
+1. **A pending document is not a missing target.** Distinguish `loading` from missing/empty, and do
+   not draw or locate against a frame that is on another route. Check both frame paths, loaded
+   state, intended theme and snapshot before resolving.
+2. **A control that can silently no-op is a defect.** Locate must wait for a loading frame, say what
+   it is doing, and give a visible reason before hiding when there is nothing to scroll. The
+   message must be near the button, not only in a distant status line.
+3. **Never drop focus by removing a focused control.** After a successful Locate, keep the focused
+   button through the message and hide it on blur; a plain `hidden`/`disabled` update loses the
+   keyboard user's place.
+4. **Counts describe different things.** Resolved target elements, elements in view, offscreen
+   elements and marker rectangles are not interchangeable; an inline link can wrap into two
+   rectangles while still being one element and one annotation record. Report them separately and
+   recompute after scroll/resize.
+5. **Visibility depends on the observed viewport.** The 8-target Practical group measured 4 in
+   view, 4 offscreen and 5 marker rectangles after locating at 1280×1000. Do not hardcode those
+   numbers in copy; use geometry and test at a declared viewport.
+6. **Preserve a requested finding when conditions do not match.** Silently replacing
+   `link-distinction-practical` with the first light finding made an old deep link irreproducible.
+   Keep the selection, name the missing condition, offer a shareable `theme=` URL and an explicit
+   condition change; never alter the OS preference to satisfy it.
+7. **Derive the inventory from the manifest; keep identity stable.** Do not number findings by
+   geometry or duplicate a group into eight findings. Deep links use the stable annotation `id`;
+   the count assertions for `all` are separate from selector resolution.
+8. **Tests that talk to a slow deployment need the document, not just state text.** Wait for the
+   expected page path, both frames' `readyState`, both themes and the expected active ids. Wait for
+   the async selection to finish (e.g. the Located status) before navigating again. Otherwise a
+   local pass can become a CI timeout.
+9. **Pass the lab commit through the build.** A snapshot date does not say which viewer code was
+   deployed; `variants.json.lab` and the footer's **Lab build** line make that distinct and visible.
+10. **Accessibility wording and UI state are part of the implementation.** Keep loading, resolved,
+    offscreen, hidden-until-focus, missing, ambiguous, invalid and selected-outside-this-view
+    distinct, and keep the keyboard focus/announcement path in every new interaction.
 
 ## Do not
 
-- Do not edit or force-push the upstream fix branches on the forge/GitHub; do not push to
-  `git.fosdem.org`.
-- Do not base a `2027/*` change branch on `main`; lab work branches from synced `main`, upstream
-  fixes branch from `upstream/main` via `scripts/start-work.sh`.
-- Do not weaken checks, remove rules or hide failures to make the viewer pass.
-- Do not inject overlays into the iframes, change their DOM/styles, focus them, intercept clicks or
-  trigger site interactions.
-- Do not add Sa11y or another runtime dependency, a shared npm package, a Drupal adapter or
-  wildcard `postMessage` before the pilot/Stage A review.
-- Do not treat a missing highlight or an After marker as proof of accessibility or of a fix.
-
-## Links
-
-- Issue #46: <https://github.com/mgifford/FOSDEM-website/issues/46>
-- PR #47: <https://github.com/mgifford/FOSDEM-website/pull/47>
-- Live comparison: <https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>
-- Drupal Core Lab follow-up: <https://github.com/mgifford/drupal-core-lab/issues/203>
-- Sa11y: <https://sa11y.netlify.app/developers/custom-checks/>,
-  <https://github.com/ryersondmp/sa11y>
+- Do not push to the FOSDEM upstream forge, edit or force-push the upstream fix branches, or run
+  deploy recipes.
+- Do not base a `2027/*` change branch on `main`; use `scripts/start-work.sh`.
+- Do not weaken axe rules, tests or "no matching violation" wording to make a run pass.
+- Do not inject overlays or focus into the tested iframes; the overlay must remain
+  `pointer-events: none; aria-hidden="true"` and the tested DOM/tab order untouched.
+- Do not treat a missing marker, a neutral After marker or a clean automated run as a conformance
+  claim or proof that a specific element is fixed.
+- Do not add a runtime scanner, shared package or Drupal adapter before the pilot is accepted.

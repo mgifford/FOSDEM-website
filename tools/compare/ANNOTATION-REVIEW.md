@@ -8,20 +8,21 @@ Phase 1, the colour-contrast pilot, shipped in
 `focus-visible`, `skipto`, `link-states`, `light-choice` and the union in `all`, plus a test that
 resolves every target against the real built snapshots. The comparison is live at
 <https://mgifford.github.io/FOSDEM-website/compare/#variant=contrast-links&page=>; pages rebuild
-from `main`, so Phase 2 is visible there only after this branch merges.
+from `main`.
 
 It is an inspection and education layer over recorded evidence. It is not a scanner, a remediation
 overlay or a conformance audit. The local build below is still the way to check a change to it; the
 Pages site rebuilds from `main`.
 
 The post-Phase 2 follow-up from
-[issue #49](https://github.com/mgifford/FOSDEM-website/issues/49) adds the comparison-wide finding
-navigator described below. Its production baseline was checked on 2026-12-29: [Pages run
-110](https://github.com/mgifford/FOSDEM-website/actions/runs/52458328996) for merge `20c83c9`
-completed successfully, and the live `all` comparison was Before `f92a032` / After `5271acb` with
-results generated 2026-12-29. From this branch, `build.sh` also writes `variants.json.lab`
-(`commit`, `short`, `built`), shown as **Lab build** in the footer separately from the Before/After
-snapshot SHAs. The production URL is
+[issue #49](https://github.com/mgifford/FOSDEM-website/issues/49) is merged: #50 adds the
+comparison-wide finding navigator, #51 makes Locate wait for loading frames, and #52 adds Locate
+feedback and hides the control when scrolling cannot help. The last verified deployment was
+[Pages run 52725489040](https://github.com/mgifford/FOSDEM-website/actions/runs/52725489040) for
+merge `58edac9`: it reported lab commit `58edac9`, upstream `a2c7bca`, `all` Before `a2c7bca` /
+After `d95ecf7`, results generated 2026-12-30T09:59:36Z. `build.sh` also writes
+`variants.json.lab` (`commit`, `short`, `built`), shown as **Lab build** in the footer separately
+from the Before/After snapshot SHAs. The production URL is
 <https://mgifford.github.io/FOSDEM-website/compare/>.
 
 ## Try it locally
@@ -82,10 +83,9 @@ set `CHROMIUM_PATH` to a local Chrome or Chromium executable for the Node test s
     emulated by this lab.
 12. **Status and evidence.** Check the detail text for: source and verification status, the WCAG
     criterion link, recorded conditions/browser/viewport, current view, measured colour values, the
-    snapshot SHAs, the “not a conformance claim” wording, and the stale-width warning. On the
-    current built comparison the expected `contrast-links` snapshots are before `e4c121c` / after
-    `6038343`; `all` before `f92a032` — read its after SHA from `variants.json`, because the
-    `all` build creates a new merge commit each time.
+    snapshot SHAs, the “not a conformance claim” wording, and the stale-width warning. Read the
+    expected SHAs and lab commit from `variants.json`; the `all` build creates a new merge commit
+    each time and upstream moves.
 
 The fixture suite covers the failure paths that are hard to produce by hand: missing, ambiguous and
 invalid selectors, offscreen targets, unavailable or stale `results.json`, legacy count-only results,
