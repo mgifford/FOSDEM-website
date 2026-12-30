@@ -55,6 +55,12 @@
 
     {{- range $summary }}
     <h2>{{ .date }}</h2>
+    {{- $split := gt (len .blocks) 1 }}
+    {{- $day := .talks }}
+    {{- range .blocks }}
+    {{- if $split }}
+    <h3>{{ partial "room-link.html" .talk }}</h3>
+    {{- end }}
     <div class="table-scroll">
     <table class="schedule">
         <thead>
@@ -65,7 +71,7 @@
             </tr>
         </thead>
         <tbody>
-            {{- range .talks }}
+            {{- range where $day "roomslug" .roomslug }}
             <tr>
                 <td>{{ partial "time-range.html" . }}</td>
                 <td>{{ with site.GetPage (printf "/schedule/event/%s" .slug) }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</td>
@@ -75,6 +81,7 @@
         </tbody>
     </table>
     </div>
+    {{- end }}
     {{- end }}
     {{- end }}
 </div>
