@@ -199,9 +199,8 @@ try {
   await page.waitForFunction(() => document.getElementById('apply-recorded-conditions') !== null, null, { timeout: 5000 });
   await page.locator('#apply-recorded-conditions').click();
   await waitForView('practical/', 'dark');
-  await page.waitForFunction(() => document.querySelector('[data-issue-id="link-distinction-practical"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 15000 });
-  await page.locator('#locate-issue').click();
   await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Located'), null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-issue-id="link-distinction-practical"] .issue-state')?.textContent.startsWith('Before:'), null, { timeout: 15000 });
   await page.waitForTimeout(500);
   pass('applying the recorded site theme fixes the deep-link selection and locates the finding');
 

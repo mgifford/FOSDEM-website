@@ -171,6 +171,12 @@ outset and the CSS-only dark-OS condition.
     click resolved against a loading document and appeared to do nothing. The fixture regression
     holds the Before response behind a gate, clicks Locate, releases the gate, and asserts the
     `Located` status.
+24. **No silent Locate.** With a target already in view, the Locate button is not offered; the
+    message beside the controls says **The selected target is already in view.** Scroll the frame
+    so the target is offscreen and the button reappears. After a successful Locate it remains on
+    the focused control while the message changes, then disappears when Tab leaves it. For a
+    missing, ambiguous, invalid or focus-clipped target the message begins **Cannot scroll to the
+    selected target** and names the reason; it does not leave an inert button behind.
 
 The count assertions for this follow-up are derived from the manifest in
 `inventory.test.mjs`: for `all`, Home is 3 findings in both themes, FAQ is 6 Light / 4 Dark and

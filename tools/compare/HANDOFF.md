@@ -53,6 +53,9 @@ navigation. The follow-up adds:
 - `openIssue` also waits for both frames before locating when Locate is used during a first load
   or frame navigation. This was a follow-up after the merged follow-up: a click while the frame
   was still loading used to resolve to nothing and appear inert.
+- The Locate control is now hidden when no scroll is possible, with a nearby message (already in
+  view, hidden until focused, missing, ambiguous, invalid, etc.). If the button was activated it
+  retains focus while the message is read, then is hidden when focus leaves.
 
 Run all checks after building: `node tools/compare/test.mjs`, `node tools/compare/annotations.test.mjs`,
 `node tools/compare/inventory.test.mjs`, `node tools/compare/viewer.test.mjs`, then

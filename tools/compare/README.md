@@ -108,7 +108,13 @@ recorded findings in `results.json`, then:
   detail says what is missing, offers a link with the condition, and an explicit button switches the
   recorded page/site theme. It never silently substitutes another annotation. Activating Locate
   while either frame is still loading waits for both frames, then scrolls to the target instead of
-  doing nothing.
+  doing nothing. The Locate button is shown only when it can move a frame.
+- If the selected target is already in view, clipped until focus, missing, ambiguous, invalid or
+  otherwise unavailable, the message beside the controls says why there is no Locate action (for
+  example **Cannot scroll to the selected target: the After target is hidden until it receives
+  keyboard focus**). The hidden button control returns when scrolling makes the target offscreen
+  again. After a successful Locate the focus stays on the button while the message is read; it is
+  removed from the tab order once focus leaves.
 
 The overlays live in a `pointer-events: none; aria-hidden="true"` layer owned by the viewer. They do not
 change the tested site's DOM, tab order, focus indicator or layout. Turning the toggle off removes the
@@ -239,8 +245,9 @@ multiple matches, manual and region annotations, unavailable/stale/legacy eviden
 focus-only targets revealed and hidden by real Tab presses, the marker outset, the CSS-only OS
 simulation condition, an unfinished frame's loading state, the This view / All recorded findings
 scopes, cross-page/theme selection, the requested-finding deep link, grouped occurrence controls,
-independent Before/After scrolling, a hash-navigation reload, narrow viewports, forced colours,
-reduced motion, and cleaning up when the toggle is switched off.
+independent Before/After scrolling, the Locate availability message and its focus-preserving
+hiding rules, a hash-navigation reload, narrow viewports, forced colours, reduced motion, and
+cleaning up when the toggle is switched off.
 Locally, set `CHROMIUM_PATH=/path/to/chrome` if the pinned Playwright Chromium cannot be downloaded.
 
 ### Adapt another scanner
