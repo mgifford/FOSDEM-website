@@ -172,17 +172,20 @@ try {
   await page.waitForFunction(() => document.getElementById('page').value === 'practical/' &&
     document.querySelector('[data-issue-id="link-distinction-practical"] .issue-jump')?.getAttribute('aria-pressed') === 'true' &&
     document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'dark', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('Practical page in-text links rely on colour'), null, { timeout: 15000 });
   pass('from Home dark the inventory selects and opens the Practical in-text finding');
 
   await page.locator('[data-issue-id="contrast-footer-license"] .issue-jump').click();
   await page.waitForFunction(() => document.getElementById('page').value === 'practical/' &&
     document.querySelector('[data-issue-id="contrast-footer-license"] .issue-jump')?.getAttribute('aria-pressed') === 'true' &&
     document.getElementById('before').contentDocument?.documentElement?.getAttribute('data-theme') === 'light', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('Footer licence text and CC BY 4.0 link'), null, { timeout: 15000 });
   pass('the inventory applies the recorded Light theme for the footer finding without changing page');
 
   await page.locator('[data-issue-id="link-hover-visited"] .issue-jump').click();
   await page.waitForFunction(() => document.getElementById('page').value === 'faq/' &&
     document.querySelector('[data-issue-id="link-hover-visited"] .issue-jump')?.getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('Hover and visited feedback on text links'), null, { timeout: 15000 });
   pass('the inventory reaches the FAQ link-states finding from the Home dark starting point');
   if (!(await page.locator('#issue-detail').innerText()).includes('Enhancement — not a violation')) fail('the FAQ link-states finding is not labelled as an enhancement');
 
