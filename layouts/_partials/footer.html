@@ -53,6 +53,9 @@
     {{- with site.GetPage "/privacy" }}
     <p class="license">
         <a href="{{ .RelPermalink }}">Privacy Policy</a>
+        {{- with site.GetPage "/disclosure" }}
+        &middot; <a href="{{ .RelPermalink }}">Disclosure</a>
+        {{- end }}
     </p>
     {{- end }}
 
